@@ -308,7 +308,7 @@ header h1 img{border-radius:50%;background:#fff}
 <p id="ac-d"></p><p id="ac-s"></p><div class="ac-b"><button id="ac-share">↗ Share Profile</button><button id="ac-edit">✎ Edit Profile</button></div><p id="ac-msg"></p><p id="ac-since"></p></div>
 <div id="ac-form" class="ac-wrap" hidden><h2 id="ac-ft"></h2><div class="ac-top"><div id="ac-fav" class="ac-av sm"></div><label class="ac-up">Choose photo <input id="ac-ph" type="file" accept="image/*" hidden></label></div>
 <label>Name <input id="ac-fn" maxlength="30"></label><label>School <input id="ac-fs" maxlength="60" placeholder="e.g. City College of Davao"></label><label>Course or grade <input id="ac-fg" maxlength="60" placeholder="e.g. Refrigeration and Aircon, 12th Grade"></label>
-<p id="ac-err"></p><button id="ac-g" type="button" class="pri">Continue with Google</button><button id="ac-save" class="pri">Save</button><button id="ac-skip">Skip for now</button><p id="ac-note">Facebook login is coming later. Your profile is saved on this phone.</p></div>
+<p id="ac-err"></p><button id="ac-g" type="button" class="pri">Continue with Google</button><button id="ac-save" class="pri">Save</button><button id="ac-skip">Skip for now</button><p id="ac-note">Facebook login is coming later. Sign in with Google to back up your profile.</p></div>
 <div id="ac-set" class="ac-wrap" hidden><h2>Settings</h2><p>Device</p><div class="ac-seg" id="ac-dev"><button data-d="phone">Phone</button><button data-d="tablet">Tablet</button><button data-d="computer">Computer</button></div><p id="ac-dnote">Your choice is saved, so the app will not ask again. You can change it here any time.</p><button id="ac-pe">Edit profile</button></div>
 <div id="ac-drw" hidden><div class="ac-scrim"></div><div class="ac-pan"><div class="ac-who"><div id="ac-dav" class="ac-av xs"></div><b id="ac-dn"></b></div>
 <button id="m-prof" class="on">👤 My profile</button><button id="m-set">⚙ Settings</button><button id="ac-out" class="out">⎋ Log out</button></div></div>
@@ -1768,20 +1768,51 @@ b.innerHTML='<b>BTU Calculator</b><small>Find the right aircon size</small>';b.o
 <script>(function(){var d=document.getElementById('hm-d'),l=document.querySelector('.fx-logo');if(!d||!l)return;var h=document.createElement('div');h.id='hm-h';var i=document.createElement('img');i.src=l.src;i.alt='';h.append(i,'FIXHIMO');d.prepend(h)})();</script>
 <script>
 (function(){
-const KEY='AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c',PAGE='https://heroxannie.github.io/fixhimo/auth.html';
+const KEY='AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c',PAGE='https://heroxannie.github.io/fixhimo/auth.html',DB='https://ac-quiz-default-rtdb.asia-southeast1.firebasedatabase.app';
+const get=k=>{try{return JSON.parse(localStorage.getItem('lh_'+k))}catch(e){return null}};
+const put=(k,v)=>localStorage.setItem('lh_'+k,JSON.stringify(v));
+const snap=()=>{const a=get('acct');return a?{name:a.name||'',user:a.user||'',school:a.school||'',grade:a.grade||'',at:a.at||Date.now(),photo:get('photo')||''}:null};
+const auth=()=>{try{return JSON.parse(localStorage.getItem('fx-auth'))}catch(e){return null}};
+const url=(uid,t)=>DB+'/users/'+encodeURIComponent(uid)+'.json?auth='+encodeURIComponent(t);
+const claims=t=>{try{return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch(e){return{}}};
+async function upload(uid,token,s){const r=await fetch(url(uid,token),{method:'PUT',body:JSON.stringify(s)});if(!r.ok)throw new Error('cloud save '+r.status)}
+let busy=false;
+async function sync(){
+ const a=auth();if(!a||busy)return;
+ const s=snap();
+ if(!s){localStorage.removeItem('fx-auth');return}
+ const j=JSON.stringify(s);if(j===a.last)return;
+ busy=true;
+ try{
+  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refresh)});
+  const d=await r.json();if(!r.ok)throw new Error('token');
+  await upload(a.uid,d.id_token,s);
+  const now=auth();if(now&&now.uid===a.uid)localStorage.setItem('fx-auth',JSON.stringify({uid:a.uid,refresh:d.refresh_token,last:j}));
+ }catch(e){}
+ busy=false;
+}
+setInterval(sync,1500);
 const b=document.getElementById('ac-g');
 b.onclick=()=>{const n=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');localStorage.setItem('fx-nonce',n);location.href=PAGE+'?state='+n};
 window.fxAuth=async q=>{
  const p=new URLSearchParams(q),n=localStorage.getItem('fx-nonce');
  if(!n||p.get('state')!==n)return;localStorage.removeItem('fx-nonce');
  try{
+  const g=p.get('token');
   const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key='+KEY,{method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({postBody:'id_token='+encodeURIComponent(p.get('token'))+'&providerId=google.com',requestUri:'https://heroxannie.github.io',returnSecureToken:true})});
+   body:JSON.stringify({postBody:'id_token='+encodeURIComponent(g)+'&providerId=google.com',requestUri:'https://heroxannie.github.io',returnSecureToken:true})});
   const d=await r.json();if(!r.ok||!d.localId)throw new Error((d.error&&d.error.message)||'no account');
-  let o=null;try{o=JSON.parse(localStorage.getItem('lh_acct'))}catch(e){}
-  const name=String(d.displayName||(o&&o.name)||'User').slice(0,30);
-  localStorage.setItem('lh_acct',JSON.stringify({name,user:o?o.user:(name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16)||'user')+'_'+(10000+Math.floor(Math.random()*90000)),school:o?o.school:'',grade:o?o.grade:'',at:o?o.at:Date.now(),uid:d.localId,email:d.email}));
-  localStorage.setItem('lh_name',JSON.stringify(name));location.reload();
+  const c=await fetch(url(d.localId,d.idToken));if(!c.ok)throw new Error('cloud load '+c.status);
+  let s=await c.json();
+  if(!s){
+   const o=snap(),name=String((o&&o.name!=='User'&&o.name)||d.displayName||d.fullName||claims(g).name||'User').slice(0,30);
+   s={name,user:o?o.user:(name.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,16)||'user')+'_'+(10000+Math.floor(Math.random()*90000)),school:o?o.school:'',grade:o?o.grade:'',at:o?o.at:Date.now(),photo:(o&&o.photo)||''};
+   await upload(d.localId,d.idToken,s);
+  }
+  put('acct',{name:s.name,user:s.user,school:s.school||'',grade:s.grade||'',at:s.at,uid:d.localId,email:d.email});
+  put('name',s.name);put('photo',s.photo||'');
+  localStorage.setItem('fx-auth',JSON.stringify({uid:d.localId,refresh:d.refreshToken,last:JSON.stringify(snap())}));
+  location.reload();
  }catch(e){alert('Google login failed: '+e.message)}
 };
 })();
