@@ -1,0 +1,20 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIXHIMO Login</title>
+<style>body{font-family:sans-serif;text-align:center;padding:48px 16px}button,a{display:inline-block;font-size:18px;padding:14px 24px;border:0;border-radius:10px;background:#1565c0;color:#fff;text-decoration:none}</style>
+<h2>FIXHIMO</h2>
+<p id="msg">Sign in to continue.</p>
+<button id="go">Continue with Google</button>
+<a id="back" hidden>Return to FIXHIMO</a>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:'AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c',authDomain:'ac-quiz.firebaseapp.com',projectId:'ac-quiz'});
+const state=new URLSearchParams(location.search).get('state');
+const $=id=>document.getElementById(id);
+if(!state){$('msg').textContent='Open this page from the FIXHIMO app.';$('go').hidden=true}
+$('go').onclick=()=>firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).then(r=>{
+  $('back').href='intent://auth?state='+encodeURIComponent(state)+'&token='+encodeURIComponent(r.credential.idToken)+'#Intent;scheme=fixhimo;package=com.hero.fixhimo;end';
+  $('go').hidden=true;$('back').hidden=false;$('msg').textContent='Signed in. Tap the button below.';
+}).catch(e=>$('msg').textContent='Error: '+e.message);
+</script>

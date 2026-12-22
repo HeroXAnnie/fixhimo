@@ -1,0 +1,12 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'com.hero.fixhimo'
+  compileSdk 35
+  defaultConfig { applicationId 'com.hero.fixhimo'; minSdk 23; targetSdk 33; versionCode 26; versionName '3.5' }
+  signingConfigs { release {
+    storeFile file('release.p12'); storeType 'pkcs12'
+    storePassword System.getenv('KEY_PASSWORD'); keyAlias 'fixhimo'; keyPassword System.getenv('KEY_PASSWORD')
+  } }
+  buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+  lint { checkReleaseBuilds false }
+}
