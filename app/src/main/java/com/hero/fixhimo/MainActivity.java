@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.CancellationSignal;
 import androidx.credentials.*;
 import androidx.credentials.exceptions.*;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import android.os.Bundle;
@@ -61,8 +62,14 @@ public class MainActivity extends Activity {
     runOnUiThread(() -> web.evaluateJavascript("window." + fn + "&&" + fn + "(" + JSONObject.quote(arg) + ")", null));
   }
   private void chooseAccount() {
+    signInWith(new GetGoogleIdOption.Builder()
+        .setFilterByAuthorizedAccounts(false)
+        .setServerClientId(CLIENT_ID)
+        .build(), true);
+  }
+  private void signInWith(CredentialOption option, boolean canRetry) {
     GetCredentialRequest req = new GetCredentialRequest.Builder()
-        .addCredentialOption(new GetSignInWithGoogleOption.Builder(CLIENT_ID).build())
+        .addCredentialOption(option)
         .build();
     CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(), this::runOnUiThread,
         new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
@@ -72,7 +79,8 @@ public class MainActivity extends Activity {
             } catch (Exception e) { js("fxError", String.valueOf(e.getMessage())); }
           }
           @Override public void onError(GetCredentialException e) {
-            if (!(e instanceof GetCredentialCancellationException)) js("fxError", e.getClass().getSimpleName() + " " + e.getMessage());
+            if (canRetry && e instanceof NoCredentialException) signInWith(new GetSignInWithGoogleOption.Builder(CLIENT_ID).build(), false);
+            else if (!(e instanceof GetCredentialCancellationException)) js("fxError", e.getClass().getSimpleName() + " " + e.getMessage());
           }
         });
   }
