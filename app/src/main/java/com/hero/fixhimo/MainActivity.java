@@ -3,6 +3,11 @@ package com.hero.fixhimo;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.CancellationSignal;
+import androidx.credentials.*;
+import androidx.credentials.exceptions.*;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import android.os.Bundle;
 import android.webkit.*;
 import org.json.JSONObject;
@@ -12,9 +17,6 @@ public class MainActivity extends Activity {
   private static final String HOST = "appassets.androidplatform.net";
   private WebView web;
   private ValueCallback<Uri[]> picker;
-  private String pending;
-  private boolean ready;
-
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     web = new WebView(this);
@@ -36,7 +38,6 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { }
         return true;
       }
-      @Override public void onPageFinished(WebView v, String url) { ready = true; deliver(); }
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
@@ -47,20 +48,34 @@ public class MainActivity extends Activity {
         return true;
       }
     });
-    read(getIntent());
+    web.addJavascriptInterface(new Bridge(), "FxNative");
     if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
   }
 
-  private void read(Intent i) {
-    Uri u = i == null ? null : i.getData();
-    if (u != null && "fixhimo".equals(u.getScheme())) pending = u.getEncodedQuery();
+  private static final String CLIENT_ID = "129096687314-ut24r9bk0hgd5n1lgrmb7i88cmvhm4e9.apps.googleusercontent.com";
+
+  private class Bridge {
+    @JavascriptInterface public void signIn() { runOnUiThread(() -> chooseAccount()); }
   }
-  private void deliver() {
-    if (!ready || pending == null) return;
-    web.evaluateJavascript("window.fxAuth&&fxAuth(" + JSONObject.quote(pending) + ")", null);
-    pending = null;
+  private void js(String fn, String arg) {
+    runOnUiThread(() -> web.evaluateJavascript("window." + fn + "&&" + fn + "(" + JSONObject.quote(arg) + ")", null));
   }
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); read(i); deliver(); }
+  private void chooseAccount() {
+    GetCredentialRequest req = new GetCredentialRequest.Builder()
+        .addCredentialOption(new GetSignInWithGoogleOption.Builder(CLIENT_ID).build())
+        .build();
+    CredentialManager.create(this).getCredentialAsync(this, req, new CancellationSignal(), this::runOnUiThread,
+        new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+          @Override public void onResult(GetCredentialResponse res) {
+            try {
+              js("fxToken", GoogleIdTokenCredential.createFrom(res.getCredential().getData()).getIdToken());
+            } catch (Exception e) { js("fxError", String.valueOf(e.getMessage())); }
+          }
+          @Override public void onError(GetCredentialException e) {
+            if (!(e instanceof GetCredentialCancellationException)) js("fxError", e.getClass().getSimpleName() + " " + e.getMessage());
+          }
+        });
+  }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
   @Override protected void onActivityResult(int req, int res, Intent data) {
     if (req == 1 && picker != null) {
