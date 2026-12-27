@@ -882,8 +882,7 @@ $('ac-menu').onclick=()=>$('ac-drw').hidden=false;
 $('ac-drw').querySelector('.ac-scrim').onclick=$('m-prof').onclick=()=>$('ac-drw').hidden=true;
 $('ac-share').onclick=async()=>{const a=acct(),t=`${a.name} (@${a.user}) on FIXHIMO`;
  try{if(navigator.share)await navigator.share({title:'FIXHIMO profile',text:t});else{await navigator.clipboard.writeText(t);$('ac-msg').textContent='Copied to clipboard.'}}catch(e){$('ac-msg').textContent=t}};
-let outT;$('ac-out').onclick=()=>{const b=$('ac-out');if(!b.dataset.s){b.dataset.s=1;b.textContent='Tap again to log out';outT=setTimeout(()=>{delete b.dataset.s;b.textContent='⎋ Log out'},4000);return}
- clearTimeout(outT);delete b.dataset.s;b.textContent='⎋ Log out';store.set('acct',null);me.name=me.photo='';store.set('name','');store.set('photo','');$('pname').value='';preview();acPaint();openForm()};
+$('ac-out').onclick=()=>{store.set('acct',null);me.name=me.photo='';store.set('name','');store.set('photo','');$('pname').value='';preview();acPaint();openForm()};
 acPaint();if(!acct()&&!store.get('skipacct',false)){const w=setInterval(()=>{if(!$('devpick')){clearInterval(w);if(!acct())openForm()}},400)}
 /* rooms */
 const needDb=()=>{if(DB_URL)return false;say('Class rooms are not switched on yet: the site owner still needs to add the database URL. You can use Practice alone.');return true};
@@ -1632,6 +1631,9 @@ o.textContent='Estimate: '+(Math.ceil(b/100)*100).toLocaleString()+' BTU/hr. '+(
 .hm-c{display:block;width:100%;margin:8px 0;padding:14px;border:0;border-radius:12px;background:#eef1f7;color:#14213d;font:700 16px Barlow,system-ui,sans-serif;text-align:left}
 #hm-d{margin:0 auto 0 0;height:100%;max-height:100%;width:76%;max-width:320px;box-sizing:border-box;border:0;padding:16px;background:#fff;color:#14213d}
 #hm-d::backdrop{background:#0007}
+#hm-d[open]{display:flex;flex-direction:column}
+#hm-d>*{flex-shrink:0}
+#hm-d #hm-out{margin-top:auto}
 </style>
 <script>
 (function(){
@@ -1644,7 +1646,7 @@ var btu=function(){$('btu-d').showModal()};
 add(d,'My profile',function(){$('pbtn').click()});
 add(d,'Settings',function(){$('m-set').click()});
 
-add(d,'Log out',function(){$('ac-out').click()});
+add(d,'Log out',function(){$('ac-out').click()});d.lastChild.id='hm-out';
 d.onclick=function(e){if(e.target===d)d.close()};
 var m=document.createElement('button');m.type='button';m.id='hm-b';m.textContent='\u2630';m.setAttribute('aria-label','Menu');m.onclick=function(){d.showModal()};
 var c=document.createElement('div');c.id='hm-q';add(c,'BTU Calculator',btu);
@@ -1834,6 +1836,74 @@ window.fxToken=async g=>{
 if(!owned.includes('sunset')){owned.push('sunset');store.set('owned',owned)}
 if(!store.get('sunset1',false)){store.set('sunset1',true);wear('sunset')}
 shop();
+</script>
+<style>#pm{width:88%;max-width:360px;max-height:86vh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#fff;color:#14213d;font:15px system-ui,sans-serif}#pm::backdrop{background:#000a}#pm *{color:#14213d}#pm button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#e84a98;color:#fff;font-weight:700}#pm button.x{background:#eef1f7;color:#14213d}#pm input{width:100%;box-sizing:border-box;padding:12px;border:2px solid #cfd8e6;border-radius:10px;background:#fff}#pm .r{border-top:1px solid #dde;padding:10px 0;overflow-wrap:anywhere}#pm-adm{position:fixed;top:16px;right:14px;z-index:50;border:0;border-radius:10px;padding:9px 13px;background:#fff;color:#14213d;font:700 13px system-ui}body:not(.onhome) #pm-adm{display:none}</style>
+<dialog id="pm"></dialog><button id="pm-adm" type="button" hidden>👑 Admin</button>
+<script>
+(function(){
+const KEY='AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c',DB='https://ac-quiz-default-rtdb.asia-southeast1.firebasedatabase.app',NUM='09551138230',NAME='LORD HERO C. ALGOSO',DAY=86400000;
+const $=i=>document.getElementById(i),d=$('pm'),adm=$('pm-adm');
+const j=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const uid=()=>(j('fx-auth')||{}).uid;
+const prem=()=>{const c=j('fx-prem');return c&&c.uid===uid()?c:{}};
+const open_=()=>!!uid()&&(prem().admin===true||prem().until>Date.now());
+let tok=null;
+async function token(){const a=j('fx-auth');if(!a)throw new Error('login');if(tok&&tok.uid===a.uid&&tok.exp>Date.now())return tok.t;
+ const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refresh)});
+ const x=await r.json();if(!r.ok)throw new Error('token');tok={uid:a.uid,t:x.id_token,exp:Date.now()+3000000};return tok.t}
+async function db(path,method,body){const r=await fetch(DB+'/'+path+'.json?auth='+encodeURIComponent(await token()),{method:method||'GET',body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
+async function refresh(){const u=uid();if(!u){adm.hidden=true;return}
+ try{const [a,p]=await Promise.all([db('admins/'+u),db('premium/'+u)]);if(uid()!==u)return;
+  localStorage.setItem('fx-prem',JSON.stringify({uid:u,admin:a===true,until:(p&&p.until)||0,approved:!!(p&&p.approved)}))}catch(e){}
+ adm.hidden=prem().admin!==true}
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e}
+function show(title){d.textContent='';el('h2',title,d);if(!d.open)d.showModal()}
+const closer=()=>{el('button','Isara',d,'x').onclick=()=>d.close()};
+function page(msg){
+ const p=prem();show('⭐ FIXHIMO Premium');
+ if(msg)el('p',msg,d);
+ if(open_())el('p',p.admin?'Admin: bukas lahat.':'Bukas hanggang '+new Date(p.until).toLocaleString()+(p.approved?'':' (hinihintay ang approval)'),d);
+ if(!p.admin){
+  el('h3','₱49 / 30 araw',d);el('p','✓ Practice wiring · ✓ Fault finding · ✓ Electrical',d);
+  if(!uid()){el('p','Mag-login muna gamit ang Google.',d);el('button','Continue with Google',d).onclick=()=>window.FxNative?FxNative.signIn():alert('Sa app lang gumagana.')}
+  else{el('p','1. Mag-GCash ng ₱49 sa:',d);el('h2',NUM,d);el('p',NAME,d);el('p','2. I-type ang reference number:',d);
+   const i=el('input',undefined,d);i.inputMode='numeric';i.placeholder='Reference number';
+   const b=el('button','Submit',d);b.onclick=async()=>{const ref=i.value.replace(/\D/g,'');if(ref.length<10||ref.length>15){alert('I-check ang reference number.');return}b.disabled=true;await submit(ref);b.disabled=false}}
+ }
+ closer()}
+async function submit(ref){
+ const u=uid(),a=j('lh_acct')||{};
+ try{
+  try{await db('refs/'+ref,'PUT',u)}catch(e){}
+  let email=a.email||'';try{email=JSON.parse(atob((await token()).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||email}catch(e){}
+  await db('requests/'+u,'PUT',{ref,name:String(a.name||''),email,at:Date.now()});
+  let trial=false;try{await db('premium/'+u,'PUT',{until:Date.now()+DAY,ref});trial=true}catch(e){}
+  await refresh();
+  page(trial?'✅ Bukas na nang 24 oras habang iche-check ang bayad mo.':'✅ Natanggap. Hintayin ang approval.')
+ }catch(e){alert('Hindi naipadala. Baka nagamit na ang reference number, o walang internet.')}}
+async function panel(){
+ show('👑 Admin');const box=el('div','Naglo-load…',d);closer();
+ try{
+  const all=await db('requests')||{};box.textContent='';
+  const ids=Object.keys(all);if(!ids.length)box.textContent='Walang naghihintay.';
+  for(const id of ids){const q=all[id],c=await db('premium/'+id),row=el('div',undefined,box,'r');
+   el('b',String(q.name),row);el('div',String(q.email),row);el('div','Ref: '+q.ref,row);el('div',new Date(q.at).toLocaleString(),row);
+   if(c&&c.approved&&c.ref===q.ref)el('div','⚠️ Na-approve na dati ang ref na ito!',row);
+   const act=fn=>async()=>{try{await fn();await db('requests/'+id,'DELETE')}catch(e){alert('Error: '+e.message)}panel()};
+   el('button','Approve (30 araw)',row).onclick=act(()=>db('premium/'+id,'PUT',{until:(c&&c.approved&&c.until>Date.now()?c.until:Date.now())+30*DAY,ref:q.ref,approved:true}));
+   el('button','Reject',row,'x').onclick=act(async()=>{if(c&&!c.approved)await db('premium/'+id,'PATCH',{until:0})})}
+ }catch(e){box.textContent='Hindi ma-load. Check ang internet o database rules.'}}
+adm.onclick=panel;
+const LOCK='#pwcard,#ecard,#t3,[data-i="pwcard"],[data-i="ecard"],[data-i="2"],[data-go="pwcard"],[data-go="ecard"],[data-go="2"]';
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(LOCK);if(b&&!open_()){e.stopImmediatePropagation();e.preventDefault();page()}},true);
+function guard(){
+ if(open_())return;
+ const te=document.querySelector('.te'),t3=$('t3');
+ if((te&&!te.hidden)||(t3&&t3.getAttribute('aria-selected')==='true')||(typeof blind!=='undefined'&&blind&&$('t2').getAttribute('aria-selected')==='true')){const h=document.querySelector('#fxBar button[data-i="-1"]');if(h){h.click();page()}}}
+const hm=$('hm-out');if(hm){const b=el('button','⭐ Premium',undefined,'hm-c');b.type='button';b.onclick=()=>{$('hm-d').close();page()};hm.before(b)}
+const out=$('ac-out');if(out){const b=el('button','⭐ Premium');b.type='button';b.onclick=()=>page();out.before(b)}
+refresh();setInterval(refresh,60000);setInterval(guard,700);
+})();
 </script>
 </body>
 </html>
