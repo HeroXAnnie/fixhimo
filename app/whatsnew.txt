@@ -1,4 +1,1 @@
-• Sign in button para sa guest
-• Makikita na sa Update kung ano ang bago
-• FixHimo.apk na ang pangalan ng download
-• Share button at pare-parehong theme
+• Ayos na: "Sign in" na ang lalabas sa menu kapag guest
