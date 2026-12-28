@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="google_app_id" translatable="false">1:129096687314:android:98c80410119ec5be4a970b</string>
+  <string name="gcm_defaultSenderId" translatable="false">129096687314</string>
+  <string name="google_api_key" translatable="false">AIzaSyA980Uw2ot6PntVmVH6VjpWZC2onfevmCI</string>
+  <string name="project_id" translatable="false">ac-quiz</string>
+</resources>
