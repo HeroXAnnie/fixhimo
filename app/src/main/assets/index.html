@@ -1909,7 +1909,7 @@ async function update(){
   const x=await r.json(),v=String(x.tag_name).replace(/^v/,''),date=new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
   if(!newer(v,VER)){box.textContent='✅ Nasa pinakabagong version ka na: '+VER+(v===VER?' ('+date+')':'');return}
   box.textContent='🆕 May bagong version: '+v+' ('+date+'). Ang version mo: '+VER;
-  const b=el('button','I-update');b.onclick=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/app-release.apk'};box.after(b)
+  const b=el('button','I-update');b.onclick=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/FixHimo.apk'};box.after(b)
  }catch(e){box.textContent='Hindi ma-check. Version mo: '+VER+'. Subukan ulit mamaya.'}}
 const hm=$('hm-out');if(hm){const b=el('button','⭐ Premium',undefined,'hm-c');b.type='button';b.onclick=()=>{$('hm-d').close();page()};hm.before(b);const u=el('button','⬆️ Update',undefined,'hm-c');u.type='button';u.onclick=()=>{$('hm-d').close();update()};hm.before(u)}
 const out=$('ac-out');if(out){const b=el('button','⭐ Premium');b.type='button';b.onclick=()=>page();out.before(b)}
@@ -1987,6 +1987,7 @@ Admin: bukas lahat.|Admin: everything is unlocked.
 I-check ang reference number.|Check the reference number.
 Hindi naipadala. Baka nagamit na ang reference number, o walang internet.|Not sent. The reference number may be used already, or there is no internet.
 I-update|Update now
+₱49 / 30 araw|₱49 / 30 days
 Naglo-load…|Loading…
 Walang naghihintay.|Nothing pending.`;
 const P={fil:[],en:[[/^✅ Nasa pinakabagong version ka na:/,'✅ You have the latest version:'],[/^🆕 May bagong version:/,'🆕 New version:'],[/Ang version mo:/,'Your version:'],[/^Hindi ma-check\. Version mo:/,'Could not check. Your version:'],[/Subukan ulit mamaya\./,'Try again later.'],[/^✅ Premium Unlocked! Bukas hanggang/,'✅ Premium Unlocked! Open until']]};
@@ -2017,7 +2018,7 @@ html[data-skin=sunset][data-device=phone]:not(#x):not(#y) #wiring>.bar #addbtn,h
 </style>
 <script>
 (()=>{const hm=document.getElementById('hm-out'),d=document.getElementById('pm');if(!hm||!d)return;
-const U='https://github.com/HeroXAnnie/fixhimo/releases/latest/download/app-release.apk';
+const U='https://github.com/HeroXAnnie/fixhimo/releases/latest/download/FixHimo.apk';
 const b=document.createElement('button');b.type='button';b.className='hm-c';b.textContent='📤 Share';
 const add=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;d.appendChild(e);return e};
 b.onclick=()=>{document.getElementById('hm-d').close();d.textContent='';add('h2','📤 Share FIXHIMO');
