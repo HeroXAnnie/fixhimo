@@ -1907,6 +1907,7 @@ async function update(){
  show('⬆️ Update');const box=el('p','Tinitingnan…',d);closer();
  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;
   const x=await r.json(),v=String(x.tag_name).replace(/^v/,''),date=new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
+  if(x.body){const w=el('p',String(x.body));w.style.whiteSpace='pre-line';box.after(w)}
   if(!newer(v,VER)){box.textContent='✅ Nasa pinakabagong version ka na: '+VER+(v===VER?' ('+date+')':'');return}
   box.textContent='🆕 May bagong version: '+v+' ('+date+'). Ang version mo: '+VER;
   const b=el('button','I-update');b.onclick=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/FixHimo.apk'};box.after(b)
@@ -1923,6 +1924,7 @@ refresh();setInterval(refresh,60000);setInterval(guard,700);
 (()=>{
 const EF=`Welcome back|Maligayang pagbabalik
 Copy link|Kopyahin ang link
+Sign in|Mag-sign in
 📤 Share|📤 I-share
 📤 Share FIXHIMO|📤 I-share ang FIXHIMO
 My profile|Aking profile
@@ -2026,6 +2028,15 @@ const i=add('input','');i.readOnly=true;i.value=U;
 const c=add('button','Copy link');c.onclick=()=>{i.select();c.textContent=document.execCommand('copy')?'✅ Copied':'Long-press the link to copy'};
 add('button','Isara','x').onclick=()=>d.close();d.showModal()};
 hm.before(b)})();
+</script>
+<script>
+(()=>{const o=document.getElementById('hm-out'),m=document.getElementById('hm-b');if(!o||!m)return;
+const prof=[...document.querySelectorAll('#hm-d button')].find(b=>/^(My profile|Aking profile)$/i.test(b.textContent.trim()));
+const b=o.cloneNode(false);o.replaceWith(b);
+const guest=()=>!localStorage.getItem('fx-auth')&&!localStorage.getItem('lh_acct');
+const label=()=>b.textContent=guest()?'Sign in':'Log out';
+b.onclick=()=>{if(guest()){document.getElementById('hm-d').close();prof&&prof.click()}else document.getElementById('ac-out').click()};
+m.addEventListener('click',label);label()})();
 </script>
 </body>
 </html>
