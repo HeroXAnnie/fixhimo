@@ -1854,7 +1854,8 @@ async function token(){const a=j('fx-auth');if(!a)throw new Error('login');if(to
 async function db(path,method,body){const r=await fetch(DB+'/'+path+'.json?auth='+encodeURIComponent(await token()),{method:method||'GET',body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
 async function refresh(){const u=uid();if(!u){adm.hidden=true;return}
  try{const [a,p]=await Promise.all([db('admins/'+u),db('premium/'+u)]);if(uid()!==u)return;
-  localStorage.setItem('fx-prem',JSON.stringify({uid:u,admin:a===true,until:(p&&p.until)||0,approved:!!(p&&p.approved)}))}catch(e){}
+  let q=null;try{q=await db('requests/'+u)}catch(e){}if(uid()!==u)return;
+  localStorage.setItem('fx-prem',JSON.stringify({uid:u,admin:a===true,pending:!!q,until:(p&&p.until)||0,approved:!!(p&&p.approved)}))}catch(e){}
  adm.hidden=prem().admin!==true}
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e}
 function show(title){d.textContent='';el('h2',title,d);if(!d.open)d.showModal()}
@@ -1863,7 +1864,8 @@ function page(msg){
  const p=prem();show('⭐ FIXHIMO Premium');
  if(msg)el('p',msg,d);
  if(open_())el('p',p.admin?'Admin: bukas lahat.':'Bukas hanggang '+new Date(p.until).toLocaleString()+(p.approved?'':' (hinihintay ang approval)'),d);
- if(!p.admin&&!(p.until>Date.now()&&!p.approved)){
+ if(p.pending&&!p.admin)el('p','⏳ Hinihintay ang approval ng bayad mo.',d);
+ if(!p.admin&&!p.pending&&!(p.until>Date.now()&&!p.approved)){
   el('h3','₱49 / 30 araw',d);el('p','✓ Practice wiring · ✓ Fault finding · ✓ Electrical',d);
   if(!uid()){el('p','Mag-login muna gamit ang Google.',d);el('button','Continue with Google',d).onclick=()=>window.FxNative?FxNative.signIn():alert('Sa app lang gumagana.')}
   else{el('p','1. Mag-GCash ng ₱49 sa:',d);el('h2',NUM,d);el('p',NAME,d);el('p','2. I-type ang reference number:',d);
