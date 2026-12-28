@@ -1916,5 +1916,88 @@ const out=$('ac-out');if(out){const b=el('button','⭐ Premium');b.type='button'
 refresh();setInterval(refresh,60000);setInterval(guard,700);
 })();
 </script>
+<script>
+(()=>{
+const EF=`Welcome back|Maligayang pagbabalik
+Guest|Bisita
+Home|Simula
+Cooling Cycle|Siklo ng Paglamig
+Wiring|Mga Kable
+Wiring Diagram|Diagram ng Kable
+Practice|Pagsasanay
+Practice Wiring|Pagsasanay sa Kable
+Electrical|Elektrikal
+Electrical Wiring|Kableng Elektrikal
+Fault Finding|Paghanap ng Sira
+Faults|Mga Sira
+Class Quiz|Pagsusulit ng Klase
+Quiz|Pagsusulit
+Cycle|Siklo
+Watch the refrigerant flow through the system|Panoorin ang daloy ng refrigerant sa sistema
+Diagram trainer|Sanayan sa diagram
+Wire it yourself|Ikaw ang magkabit
+Parts and tests|Mga piyesa at test
+Join or host a room|Sumali o gumawa ng room
+Find the right aircon size|Alamin ang tamang laki ng aircon
+BTU Calculator|Kalkulador ng BTU
+Room length (m)|Haba ng kuwarto (m)
+Room width (m)|Lapad ng kuwarto (m)
+Ceiling height (m)|Taas ng kisame (m)
+Number of people|Bilang ng tao
+Sun exposure|Tama ng araw
+Calculate|Kalkulahin
+Back|Bumalik
+Cancel|Kanselahin
+Close|Isara
+Save|I-save
+Start|Simulan
+Submit|Ipasa
+Join|Sumali
+Leave|Umalis
+Clear|Burahin
+Remove|Alisin
+Settings|Mga Setting
+⚙ Settings|⚙ Mga Setting
+Log out|Mag-log out
+⎋ Log out|⎋ Mag-log out
+Edit profile|I-edit ang profile
+✎ Edit Profile|✎ I-edit ang Profile
+Next question|Susunod na tanong
+Next case|Susunod na kaso
+Create a class room|Gumawa ng class room
+Copy code|Kopyahin ang code`;
+const FE=`Isara|Close
+Tinitingnan…|Checking…
+Mag-login muna gamit ang Google.|Log in with Google first.
+1. Mag-GCash ng ₱49 sa:|1. Send ₱49 via GCash to:
+2. I-type ang reference number:|2. Type the reference number:
+Reference number|Reference number
+⏳ Hinihintay ang approval ng bayad mo.|⏳ Waiting for your payment to be approved.
+Admin: bukas lahat.|Admin: everything is unlocked.
+✅ Natanggap. Magbubukas ang Premium kapag na-approve na ang bayad.|✅ Received. Premium opens once your payment is approved.
+I-check ang reference number.|Check the reference number.
+Hindi naipadala. Baka nagamit na ang reference number, o walang internet.|Not sent. The reference number may be used already, or there is no internet.
+I-update|Update now
+Naglo-load…|Loading…
+Walang naghihintay.|Nothing pending.`;
+const P={fil:[],en:[[/^✅ Nasa pinakabagong version ka na:/,'✅ You have the latest version:'],[/^🆕 May bagong version:/,'🆕 New version:'],[/Ang version mo:/,'Your version:'],[/^Hindi ma-check\. Version mo:/,'Could not check. Your version:'],[/Subukan ulit mamaya\./,'Try again later.'],[/^✅ Premium Unlocked! Bukas hanggang/,'✅ Premium Unlocked! Open until']]};
+P.fil=[[/^✅ You have the latest version:/,'✅ Nasa pinakabagong version ka na:'],[/^🆕 New version:/,'🆕 May bagong version:'],[/Your version:/,'Ang version mo:']];
+const pairs=s=>s.split('\n').map(l=>l.split('|'));
+const M={fil:new Map(pairs(EF)),en:new Map([...pairs(EF).map(([e,f])=>[f,e]),...pairs(FE)])};
+pairs(FE).forEach(([f,e])=>M.fil.set(e,f));
+let lang='en';try{lang=localStorage.getItem('fx-lang')||'en'}catch(e){}
+const tr=s=>{const k=s.trim();if(!k)return s;const v=M[lang].get(k);if(v)return s.replace(k,()=>v);return P[lang].reduce((a,[r,t])=>a.replace(r,t),s)};
+const set=(o,k)=>{const v=o[k],n=tr(v);if(n!==v)o[k]=n};
+function walk(n){if(n.nodeType===3){if(!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode&&n.parentNode.nodeName))set(n,'nodeValue')}
+ else if(n.nodeType===1){if(n.placeholder)set(n,'placeholder');n.childNodes.forEach(walk)}}
+const al=window.alert.bind(window);window.alert=m=>al(tr(String(m)));
+new MutationObserver(l=>l.forEach(m=>m.type==='characterData'?walk(m.target):m.addedNodes.forEach(walk))).observe(document.body,{subtree:true,childList:true,characterData:true});
+const hm=document.getElementById('hm-out');
+if(hm){const b=document.createElement('button');b.type='button';b.className='hm-c';
+ const label=()=>b.textContent=lang==='en'?'🌐 Wika: Filipino':'🌐 Language: English';
+ b.onclick=()=>{lang=lang==='en'?'fil':'en';try{localStorage.setItem('fx-lang',lang)}catch(e){}label();walk(document.body)};label();hm.before(b)}
+walk(document.body);
+})();
+</script>
 </body>
 </html>
