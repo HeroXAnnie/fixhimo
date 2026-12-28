@@ -1863,9 +1863,9 @@ const closer=()=>{el('button','Isara',d,'x').onclick=()=>d.close()};
 function page(msg){
  const p=prem();show('⭐ FIXHIMO Premium');
  if(msg)el('p',msg,d);
- if(open_())el('p',p.admin?'Admin: bukas lahat.':'Bukas hanggang '+new Date(p.until).toLocaleString(),d);
+ if(open_())el('p',p.admin?'Admin: bukas lahat.':'✅ Premium Unlocked! Bukas hanggang '+new Date(p.until).toLocaleString(),d);
  if(p.pending&&!p.admin)el('p','⏳ Hinihintay ang approval ng bayad mo.',d);
- if(!p.admin&&!p.pending){
+ if(!p.admin&&!p.pending&&!open_()){
   el('h3','₱49 / 30 araw',d);el('p','✓ Practice wiring · ✓ Fault finding · ✓ Electrical',d);
   if(!uid()){el('p','Mag-login muna gamit ang Google.',d);el('button','Continue with Google',d).onclick=()=>window.FxNative?FxNative.signIn():alert('Sa app lang gumagana.')}
   else{el('p','1. Mag-GCash ng ₱49 sa:',d);el('h2',NUM,d);el('p',NAME,d);el('p','2. I-type ang reference number:',d);
