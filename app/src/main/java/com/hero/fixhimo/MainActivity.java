@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
 
   private class Bridge {
     @JavascriptInterface public void pushStatus() { runOnUiThread(() -> status()); }
-    @JavascriptInterface public void testNotification() { notifyUser(MainActivity.this, "FIXHIMO test", "Gumagana ang notification sa phone na ito."); }
+    @JavascriptInterface public void testNotification() { notifyUser(MainActivity.this, "FIXHIMO test", "Notifications are working on this phone."); }
     @JavascriptInterface public void signIn() { runOnUiThread(() -> chooseAccount()); }
     @JavascriptInterface public void ready() {
       prefs().edit().putBoolean("ok", true).apply();
@@ -234,7 +234,6 @@ public class MainActivity extends Activity {
           String web = p.getString("ver", "0");
           if (new File(getFilesDir(), "index.html").exists() && newer(web, mine)) mine = web;
           if (newer(latest, mine) && !latest.equals(p.getString("notified", ""))) {
-            notifyUser(this, "New FIXHIMO update available", "Tap to update to " + latest + ".");
             p.edit().putString("notified", latest).apply();
           }
         } catch (Exception e) { android.util.Log.e("FIXHIMO", "job", e); }
