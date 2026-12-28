@@ -1,3 +1,2 @@
-• Hilahin pababa sa home para mag-refresh
-• Kusang nag-a-update kapag nasa home ka
-• May abiso kapag may bagong update
+• May notification na sa phone kapag may bagong update
+• Pindutin ang notification para buksan ang Update
