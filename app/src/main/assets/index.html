@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta name="fx-min-apk" content="47">
+<meta name="fx-min-apk" content="49">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FIXHIMO · Hero Aircon Services and Aircon Simulator</title>
@@ -310,7 +310,7 @@ header h1 img{border-radius:50%;background:#fff}
 <div id="ac-form" class="ac-wrap" hidden><h2 id="ac-ft"></h2><div class="ac-top"><div id="ac-fav" class="ac-av sm"></div><label class="ac-up">Choose photo <input id="ac-ph" type="file" accept="image/*" hidden></label></div>
 <label>Name <input id="ac-fn" maxlength="30"></label><label>School <input id="ac-fs" maxlength="60" placeholder="e.g. City College of Davao"></label><label>Course or grade <input id="ac-fg" maxlength="60" placeholder="e.g. Refrigeration and Aircon, 12th Grade"></label>
 <p id="ac-err"></p><button id="ac-g" type="button" class="pri">Continue with Google</button><button id="ac-save" class="pri">Save</button><button id="ac-skip">Skip for now</button><p id="ac-note">Facebook login is coming later. Sign in with Google to back up your profile.</p></div>
-<div id="ac-set" class="ac-wrap" hidden><h2>Settings</h2><p>Device</p><div class="ac-seg" id="ac-dev"><button data-d="phone">Phone</button><button data-d="tablet">Tablet</button><button data-d="computer">Computer</button></div><p id="ac-dnote">Your choice is saved, so the app will not ask again. You can change it here any time.</p><button id="ac-pe">Edit profile</button></div>
+<div id="ac-set" class="ac-wrap" hidden><h2>Settings</h2><p>Device</p><div class="ac-seg" id="ac-dev"><button data-d="phone">Phone</button><button data-d="tablet">Tablet</button><button data-d="computer">Computer</button></div><p id="ac-dnote">Your choice is saved, so the app will not ask again. You can change it here any time.</p><button id="ac-pe">Edit profile</button><button id="fx-ns" type="button">🔔 Notification status</button></div>
 <div id="ac-drw" hidden><div class="ac-scrim"></div><div class="ac-pan"><div class="ac-who"><div id="ac-dav" class="ac-av xs"></div><b id="ac-dn"></b></div>
 <button id="m-prof" class="on">👤 My profile</button><button id="m-set">⚙ Settings</button><button id="ac-out" class="out">⎋ Log out</button></div></div>
 </div>
@@ -1905,6 +1905,10 @@ function guard(){
 const VER='__VER__',REPO='HeroXAnnie/fixhimo';
 window.FXVER=VER;
 window.fxOpenUpdate=()=>update();
+window.fxPush=t=>{show('🔔 Notification status');const p=el('p',t,d);p.style.cssText='white-space:pre-wrap;word-break:break-all;user-select:text';
+ el('button','Copy',d).onclick=()=>{const a=el('textarea',undefined,d);a.value=t;a.select();document.execCommand('copy');a.remove()};
+ el('button','Test notification',d).onclick=()=>FxNative.testNotification();closer()};
+$('fx-ns').onclick=()=>window.FxNative&&FxNative.pushStatus?FxNative.pushStatus():alert('Kailangan ng bagong APK.');
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const n=(x[i]||0)-(y[i]||0);if(n)return n>0}return false};
 async function update(){
  show('⬆️ Update');const box=el('p','Tinitingnan…',d);closer();
