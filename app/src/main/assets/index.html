@@ -1913,6 +1913,9 @@ async function update(){
  }catch(e){box.textContent='Hindi ma-check. Version mo: '+VER+'. Subukan ulit mamaya.'}}
 const hm=$('hm-out');if(hm){const b=el('button','⭐ Premium',undefined,'hm-c');b.type='button';b.onclick=()=>{$('hm-d').close();page()};hm.before(b);const u=el('button','⬆️ Update',undefined,'hm-c');u.type='button';u.onclick=()=>{$('hm-d').close();update()};hm.before(u)}
 const out=$('ac-out');if(out){const b=el('button','⭐ Premium');b.type='button';b.onclick=()=>page();out.before(b)}
+const dot=(b,on)=>{if(!b)return;let s=b.querySelector('.fx-dot');if(!on){if(s)s.remove();return}if(!s){s=el('span',undefined,b,'fx-dot');s.style.cssText='display:inline-block;width:11px;height:11px;border-radius:50%;background:#e5383b;margin-left:8px;vertical-align:middle';if(b.id==='hm-b'){b.style.position='relative';s.style.cssText+=';position:absolute;top:-4px;right:-4px;margin:0'}}};
+async function check(){try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)return;const on=newer(String((await r.json()).tag_name).replace(/^v/,''),VER);dot($('hm-b'),on);dot([...document.querySelectorAll('.hm-c')].find(b=>b.textContent.startsWith('⬆️')),on)}catch(e){}}
+check();setInterval(check,1800000);
 refresh();setInterval(refresh,60000);setInterval(guard,700);
 })();
 </script>
