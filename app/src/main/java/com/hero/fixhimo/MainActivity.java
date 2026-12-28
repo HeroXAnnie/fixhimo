@@ -12,7 +12,12 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 import android.os.Bundle;
 import android.webkit.*;
 import org.json.JSONObject;
-import java.io.IOException;
+import java.io.*;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.regex.*;
+import android.content.SharedPreferences;
 
 public class MainActivity extends Activity {
   private static final String HOST = "appassets.androidplatform.net";
@@ -29,7 +34,11 @@ public class MainActivity extends Activity {
       @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
         Uri u = r.getUrl();
         if (HOST.equals(u.getHost()) && "/index.html".equals(u.getPath())) {
-          try { return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html")); }
+          try {
+            File f = page();
+            InputStream in = f.exists() ? new FileInputStream(f) : getAssets().open("index.html");
+            return new WebResourceResponse("text/html", "utf-8", in);
+          }
           catch (IOException e) { return null; }
         }
         return null;
@@ -50,6 +59,7 @@ public class MainActivity extends Activity {
       }
     });
     web.addJavascriptInterface(new Bridge(), "FxNative");
+    checkDownloaded();
     if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
   }
 
@@ -57,7 +67,68 @@ public class MainActivity extends Activity {
 
   private class Bridge {
     @JavascriptInterface public void signIn() { runOnUiThread(() -> chooseAccount()); }
+    @JavascriptInterface public void ready() { prefs().edit().putBoolean("ok", true).apply(); }
+    @JavascriptInterface public void update(String ver) { new Thread(() -> download(ver)).start(); }
   }
+  /* in-app update: bagong index.html mula sa GitHub Releases */
+  private static final String REL = "https://github.com/HeroXAnnie/fixhimo/releases/download/v";
+  private File page() { return new File(getFilesDir(), "index.html"); }
+  private SharedPreferences prefs() { return getSharedPreferences("update", MODE_PRIVATE); }
+  private static boolean newer(String a, String b) {
+    String[] x = a.split("\\."), y = b.split("\\.");
+    for (int i = 0; i < Math.max(x.length, y.length); i++) {
+      int n = (i < x.length ? Integer.parseInt(x[i]) : 0) - (i < y.length ? Integer.parseInt(y[i]) : 0);
+      if (n != 0) return n > 0;
+    }
+    return false;
+  }
+  /* Burahin ang download kapag luma na sa APK o hindi bumukas nang maayos. */
+  private void checkDownloaded() {
+    if (!page().exists()) return;
+    boolean stale;
+    try { stale = !newer(prefs().getString("ver", "0"), getPackageManager().getPackageInfo(getPackageName(), 0).versionName); }
+    catch (Exception e) { stale = true; }
+    if (stale || (!prefs().getBoolean("ok", false) && prefs().getBoolean("tried", false))) { page().delete(); return; }
+    if (!prefs().getBoolean("ok", false)) watch();
+  }
+  private void watch() {
+    prefs().edit().putBoolean("tried", true).apply();
+    web.postDelayed(() -> {
+      if (!prefs().getBoolean("ok", false) && page().delete()) web.reload();
+    }, 20000);
+  }
+  private void download(String ver) {
+    File tmp = new File(getFilesDir(), "index.tmp");
+    try {
+      if (!ver.matches("\\d{1,4}(\\.\\d{1,4}){0,3}")) throw new IOException("version");
+      HttpURLConnection c = (HttpURLConnection) new URL(REL + ver + "/index.html").openConnection();
+      c.setConnectTimeout(15000);
+      c.setReadTimeout(30000);
+      c.setUseCaches(false);
+      if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
+      ByteArrayOutputStream out = new ByteArrayOutputStream();
+      try (InputStream in = c.getInputStream()) {
+        byte[] b = new byte[8192];
+        for (int n; (n = in.read(b)) > 0; ) {
+          out.write(b, 0, n);
+          if (out.size() > 5000000) throw new IOException("size");
+        }
+      }
+      String html = new String(out.toByteArray(), StandardCharsets.UTF_8);
+      if (!html.trim().endsWith("</html>") || !html.contains("const VER='" + ver + "'")) throw new IOException("sira ang file");
+      Matcher m = Pattern.compile("name=\"fx-min-apk\" content=\"(\\d+)\"").matcher(html);
+      int apk = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+      if (m.find() && Integer.parseInt(m.group(1)) > apk) { js("fxUpdateFailed", "apk"); return; }
+      try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(out.toByteArray()); }
+      runOnUiThread(() -> {
+        if (!tmp.renameTo(page())) { js("fxUpdateFailed", "save"); return; }
+        prefs().edit().putString("ver", ver).putBoolean("ok", false).apply();
+        watch();
+        web.reload();
+      });
+    } catch (Exception e) { tmp.delete(); js("fxUpdateFailed", String.valueOf(e.getMessage())); }
+  }
+
   private void js(String fn, String arg) {
     runOnUiThread(() -> web.evaluateJavascript("window." + fn + "&&" + fn + "(" + JSONObject.quote(arg) + ")", null));
   }
