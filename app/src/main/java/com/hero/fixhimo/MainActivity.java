@@ -18,6 +18,16 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.*;
 import android.content.SharedPreferences;
+import android.content.Context;
+import android.content.ComponentName;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.job.JobInfo;
+import android.app.job.JobParameters;
+import android.app.job.JobScheduler;
+import android.app.job.JobService;
 import android.content.pm.PackageManager;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.FirebaseApp;
@@ -66,6 +76,7 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "FxNative");
     checkDownloaded();
     fromPush = isPush(getIntent());
+    try { channel(this); schedule(); } catch (Throwable e) { android.util.Log.e("FIXHIMO", "notif", e); }
     startPush();
     if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
       requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 2);
@@ -75,6 +86,8 @@ public class MainActivity extends Activity {
   private static final String CLIENT_ID = "129096687314-ut24r9bk0hgd5n1lgrmb7i88cmvhm4e9.apps.googleusercontent.com";
 
   private class Bridge {
+    @JavascriptInterface public void pushStatus() { runOnUiThread(() -> status()); }
+    @JavascriptInterface public void testNotification() { notifyUser(MainActivity.this, "FIXHIMO test", "Gumagana ang notification sa phone na ito."); }
     @JavascriptInterface public void signIn() { runOnUiThread(() -> chooseAccount()); }
     @JavascriptInterface public void ready() {
       prefs().edit().putBoolean("ok", true).apply();
@@ -178,6 +191,68 @@ public class MainActivity extends Activity {
           .build());
       FirebaseMessaging.getInstance().subscribeToTopic("updates");
     } catch (Throwable e) { android.util.Log.e("FIXHIMO", "push", e); }
+  }
+  /* Sariling notification: gumagana kahit walang Google Play services. */
+  private static void channel(Context c) {
+    if (android.os.Build.VERSION.SDK_INT >= 26)
+      c.getSystemService(NotificationManager.class).createNotificationChannel(
+          new NotificationChannel("updates", "Updates", NotificationManager.IMPORTANCE_HIGH));
+  }
+  @SuppressWarnings("deprecation")
+  private static void notifyUser(Context c, String title, String text) {
+    channel(c);
+    Intent open = new Intent(c, MainActivity.class).putExtra("google.message_id", "local");
+    PendingIntent p = PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    Notification.Builder b = android.os.Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "updates") : new Notification.Builder(c);
+    b.setSmallIcon(R.drawable.ic_notif).setContentTitle(title).setContentText(text).setContentIntent(p).setAutoCancel(true);
+    ((NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE)).notify(1, b.build());
+  }
+  private void schedule() {
+    JobScheduler s = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+    for (JobInfo j : s.getAllPendingJobs()) if (j.getId() == 7) return;
+    s.schedule(new JobInfo.Builder(7, new ComponentName(this, UpdateJob.class))
+        .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+        .setPeriodic(15 * 60 * 1000L)
+        .setPersisted(true)
+        .build());
+  }
+  public static class UpdateJob extends JobService {
+    @Override public boolean onStartJob(JobParameters params) {
+      new Thread(() -> {
+        try {
+          HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/HeroXAnnie/fixhimo/releases/latest").openConnection();
+          c.setConnectTimeout(15000);
+          c.setReadTimeout(15000);
+          ByteArrayOutputStream out = new ByteArrayOutputStream();
+          try (InputStream in = c.getInputStream()) {
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+          }
+          String latest = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8)).getString("tag_name").replace("v", "");
+          SharedPreferences p = getSharedPreferences("update", MODE_PRIVATE);
+          String mine = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+          String web = p.getString("ver", "0");
+          if (new File(getFilesDir(), "index.html").exists() && newer(web, mine)) mine = web;
+          if (newer(latest, mine) && !latest.equals(p.getString("notified", ""))) {
+            notifyUser(this, "New FIXHIMO update available", "Tap to update to " + latest + ".");
+            p.edit().putString("notified", latest).apply();
+          }
+        } catch (Exception e) { android.util.Log.e("FIXHIMO", "job", e); }
+        jobFinished(params, false);
+      }).start();
+      return true;
+    }
+    @Override public boolean onStopJob(JobParameters params) { return true; }
+  }
+  private void status() {
+    boolean on = android.os.Build.VERSION.SDK_INT < 24 || getSystemService(NotificationManager.class).areNotificationsEnabled();
+    String base = "Phone: " + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL
+        + "\nAndroid: " + android.os.Build.VERSION.RELEASE + "\nPermission: " + (on ? "ON" : "OFF");
+    try {
+      FirebaseMessaging.getInstance().getToken().addOnCompleteListener(t -> js("fxPush", base + (t.isSuccessful()
+          ? "\nFirebase: OK\nToken: " + t.getResult()
+          : "\nFirebase: HINDI (" + (t.getException() == null ? "?" : t.getException().getMessage()) + ")")));
+    } catch (Throwable e) { js("fxPush", base + "\nFirebase: HINDI (" + e.getMessage() + ")"); }
   }
   private static boolean isPush(Intent i) { return i != null && i.hasExtra("google.message_id"); }
   @Override protected void onNewIntent(Intent i) {
