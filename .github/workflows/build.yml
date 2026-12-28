@@ -34,4 +34,29 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           cp "$APK" FixHimo.apk
-          gh release create "v$VER" "$APK" FixHimo.apk app/src/main/assets/index.html --title "v$VER" --notes-file app/whatsnew.txt --latest || gh release upload "v$VER" "$APK" FixHimo.apk app/src/main/assets/index.html --clobber
+          gh release create "v$VER" "$APK" FixHimo.apk --title "v$VER" --notes-file app/whatsnew.txt --latest || gh release upload "v$VER" "$APK" FixHimo.apk --clobber
+
+      - name: Notify phones
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+        run: |
+          pip install -q google-auth requests
+          python - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import AuthorizedSession
+          info = json.loads(os.environ["FIREBASE_SA"])
+          creds = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/firebase.messaging"])
+          ver = os.environ["VER"]
+          msg = {"message": {
+              "topic": "updates",
+              "notification": {"title": "May bagong FIXHIMO update",
+                               "body": "Version " + ver + " na. Pindutin para mag-update."},
+              "android": {"priority": "high", "notification": {"channel_id": "updates"}}}}
+          r = AuthorizedSession(creds).post(
+              "https://fcm.googleapis.com/v1/projects/" + info["project_id"] + "/messages:send",
+              json=msg, timeout=30)
+          print(r.status_code, r.text)
+          r.raise_for_status()
+          PY
