@@ -1,5 +1,7 @@
 name: Build APK
 on: [workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,6 +15,11 @@ jobs:
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
         run: echo "$KEYSTORE_B64" | base64 -d > app/release.p12
+      - name: Version
+        run: |
+          VER=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          echo "VER=$VER" >> "$GITHUB_ENV"
+          sed -i "s/__VER__/$VER/" app/src/main/assets/index.html
       - name: Build
         env:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
@@ -21,3 +28,9 @@ jobs:
         with:
           name: FIXHIMO-apk
           path: app/build/outputs/apk/release/app-release.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          gh release create "v$VER" "$APK" --title "v$VER" --notes "FIXHIMO $VER" --latest || gh release upload "v$VER" "$APK" --clobber
