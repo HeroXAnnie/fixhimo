@@ -18,11 +18,14 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.*;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import com.google.firebase.messaging.FirebaseMessaging;
 
 public class MainActivity extends Activity {
   private static final String HOST = "appassets.androidplatform.net";
   private WebView web;
   private ValueCallback<Uri[]> picker;
+  private boolean fromPush;
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
     web = new WebView(this);
@@ -60,6 +63,10 @@ public class MainActivity extends Activity {
     });
     web.addJavascriptInterface(new Bridge(), "FxNative");
     checkDownloaded();
+    fromPush = isPush(getIntent());
+    FirebaseMessaging.getInstance().subscribeToTopic("updates");
+    if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+      requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 2);
     if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
   }
 
@@ -67,7 +74,10 @@ public class MainActivity extends Activity {
 
   private class Bridge {
     @JavascriptInterface public void signIn() { runOnUiThread(() -> chooseAccount()); }
-    @JavascriptInterface public void ready() { prefs().edit().putBoolean("ok", true).apply(); }
+    @JavascriptInterface public void ready() {
+      prefs().edit().putBoolean("ok", true).apply();
+      if (fromPush) { fromPush = false; js("fxOpenUpdate", ""); }
+    }
     @JavascriptInterface public void update(String ver) { new Thread(() -> download(ver)).start(); }
   }
   /* in-app update: bagong index.html mula sa GitHub Releases */
@@ -154,6 +164,11 @@ public class MainActivity extends Activity {
             else if (!(e instanceof GetCredentialCancellationException)) js("fxError", e.getClass().getSimpleName() + " " + e.getMessage());
           }
         });
+  }
+  private static boolean isPush(Intent i) { return i != null && i.hasExtra("google.message_id"); }
+  @Override protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    if (isPush(i)) js("fxOpenUpdate", "");
   }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); web.saveState(b); }
   @Override protected void onActivityResult(int req, int res, Intent data) {
