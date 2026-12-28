@@ -1970,6 +1970,7 @@ Remove|Alisin
 Settings|Mga Setting
 ⚙ Settings|⚙ Mga Setting
 Log out|Mag-log out
+Sign in|Mag-sign in
 ⎋ Log out|⎋ Mag-log out
 Edit profile|I-edit ang profile
 ✎ Edit Profile|✎ I-edit ang Profile
@@ -2031,12 +2032,11 @@ hm.before(b)})();
 </script>
 <script>
 (()=>{const o=document.getElementById('hm-out'),m=document.getElementById('hm-b');if(!o||!m)return;
-const prof=[...document.querySelectorAll('#hm-d button')].find(b=>/^(My profile|Aking profile)$/i.test(b.textContent.trim()));
 const b=o.cloneNode(false);o.replaceWith(b);
-const guest=()=>!localStorage.getItem('fx-auth')&&!localStorage.getItem('lh_acct');
+const guest=()=>!localStorage.getItem('fx-auth');
 const label=()=>b.textContent=guest()?'Sign in':'Log out';
-b.onclick=()=>{if(guest()){document.getElementById('hm-d').close();prof&&prof.click()}else document.getElementById('ac-out').click()};
-m.addEventListener('click',label);label()})();
+b.onclick=()=>{if(guest()){document.getElementById('hm-d').close();openForm()}else document.getElementById('ac-out').click()};
+new MutationObserver(label).observe(document.getElementById('hm-d'),{attributes:true,attributeFilter:['open']});label()})();
 </script>
 </body>
 </html>
