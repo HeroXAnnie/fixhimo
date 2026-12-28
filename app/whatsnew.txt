@@ -1,2 +1,1 @@
-• Kusang notification ng update, kahit walang Google Play services
-• Notification status at test sa Settings
+• Test ng kusang notification
