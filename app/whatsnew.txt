@@ -1,1 +1,2 @@
-• In-app update: hindi na kailangang mag-install sa mga susunod
+• May version number na sa menu, sa itaas ng Log out
+• May "What's new" na sa Update
