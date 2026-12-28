@@ -20,6 +20,8 @@ import java.util.regex.*;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import com.google.firebase.messaging.FirebaseMessaging;
+import com.google.firebase.FirebaseApp;
+import com.google.firebase.FirebaseOptions;
 
 public class MainActivity extends Activity {
   private static final String HOST = "appassets.androidplatform.net";
@@ -64,7 +66,7 @@ public class MainActivity extends Activity {
     web.addJavascriptInterface(new Bridge(), "FxNative");
     checkDownloaded();
     fromPush = isPush(getIntent());
-    FirebaseMessaging.getInstance().subscribeToTopic("updates");
+    startPush();
     if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
       requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 2);
     if (state == null || web.restoreState(state) == null) web.loadUrl("https://" + HOST + "/index.html");
@@ -164,6 +166,18 @@ public class MainActivity extends Activity {
             else if (!(e instanceof GetCredentialCancellationException)) js("fxError", e.getClass().getSimpleName() + " " + e.getMessage());
           }
         });
+  }
+  /* Hindi dapat mag-crash ang app kahit pumalya ang Firebase. */
+  private void startPush() {
+    try {
+      if (FirebaseApp.getApps(this).isEmpty()) FirebaseApp.initializeApp(this, new FirebaseOptions.Builder()
+          .setApplicationId("1:129096687314:android:98c80410119ec5be4a970b")
+          .setApiKey("AIzaSyA980Uw2ot6PntVmVH6VjpWZC2onfevmCI")
+          .setProjectId("ac-quiz")
+          .setGcmSenderId("129096687314")
+          .build());
+      FirebaseMessaging.getInstance().subscribeToTopic("updates");
+    } catch (Throwable e) { android.util.Log.e("FIXHIMO", "push", e); }
   }
   private static boolean isPush(Intent i) { return i != null && i.hasExtra("google.message_id"); }
   @Override protected void onNewIntent(Intent i) {
