@@ -1,2 +1,2 @@
+• Ayos na ang pag-force stop pagbukas
 • May notification na sa phone kapag may bagong update
-• Pindutin ang notification para buksan ang Update
