@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="fx-min-apk" content="44">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FIXHIMO · Hero Aircon Services and Aircon Simulator</title>
@@ -1910,7 +1911,10 @@ async function update(){
   if(x.body){const w=el('p',String(x.body));w.style.whiteSpace='pre-line';box.after(w)}
   if(!newer(v,VER)){box.textContent='✅ Nasa pinakabagong version ka na: '+VER+(v===VER?' ('+date+')':'');return}
   box.textContent='🆕 May bagong version: '+v+' ('+date+'). Ang version mo: '+VER;
-  const b=el('button','I-update');b.onclick=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/FixHimo.apk'};box.after(b)
+  const apk=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/FixHimo.apk'};
+  const b=el('button','I-update');box.after(b);
+  b.onclick=()=>{if(!(window.FxNative&&FxNative.update))return apk();b.disabled=true;b.textContent='Dina-download…';FxNative.update(v)};
+  window.fxUpdateFailed=m=>{b.disabled=false;if(m==='apk'){box.textContent='Kailangan i-install ang bagong APK para sa update na ito.';b.textContent='I-download ang APK';b.onclick=apk}else{box.textContent='Hindi na-download. Check ang internet at subukan ulit.';b.textContent='I-update'}}
  }catch(e){box.textContent='Hindi ma-check. Version mo: '+VER+'. Subukan ulit mamaya.'}}
 const hm=$('hm-out');if(hm){const b=el('button','⭐ Premium',undefined,'hm-c');b.type='button';b.onclick=()=>{$('hm-d').close();page()};hm.before(b);const u=el('button','⬆️ Update',undefined,'hm-c');u.type='button';u.onclick=()=>{$('hm-d').close();update()};hm.before(u)}
 const out=$('ac-out');if(out){const b=el('button','⭐ Premium');b.type='button';b.onclick=()=>page();out.before(b)}
@@ -2038,5 +2042,6 @@ const label=()=>b.textContent=guest()?'Sign in':'Log out';
 b.onclick=()=>{if(guest()){document.getElementById('hm-d').close();openForm()}else document.getElementById('ac-out').click()};
 new MutationObserver(label).observe(document.getElementById('hm-d'),{attributes:true,attributeFilter:['open']});label()})();
 </script>
+<script>if(window.FxNative&&FxNative.ready&&typeof openForm==='function'&&document.getElementById('hm-out'))FxNative.ready()</script>
 </body>
 </html>
