@@ -1,2 +1,2 @@
-• Ayos na ang pag-force stop pagbukas
-• May notification na sa phone kapag may bagong update
+• Kusang notification ng update, kahit walang Google Play services
+• Notification status at test sa Settings
