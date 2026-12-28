@@ -1846,7 +1846,7 @@ const $=i=>document.getElementById(i),d=$('pm'),adm=$('pm-adm');
 const j=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const uid=()=>(j('fx-auth')||{}).uid;
 const prem=()=>{const c=j('fx-prem');return c&&c.uid===uid()?c:{}};
-const open_=()=>!!uid()&&(prem().admin===true||prem().until>Date.now());
+const open_=()=>!!uid()&&(prem().admin===true||prem().approved===true&&prem().until>Date.now());
 let tok=null;
 async function token(){const a=j('fx-auth');if(!a)throw new Error('login');if(tok&&tok.uid===a.uid&&tok.exp>Date.now())return tok.t;
  const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refresh)});
@@ -1863,9 +1863,9 @@ const closer=()=>{el('button','Isara',d,'x').onclick=()=>d.close()};
 function page(msg){
  const p=prem();show('⭐ FIXHIMO Premium');
  if(msg)el('p',msg,d);
- if(open_())el('p',p.admin?'Admin: bukas lahat.':'Bukas hanggang '+new Date(p.until).toLocaleString()+(p.approved?'':' (hinihintay ang approval)'),d);
+ if(open_())el('p',p.admin?'Admin: bukas lahat.':'Bukas hanggang '+new Date(p.until).toLocaleString(),d);
  if(p.pending&&!p.admin)el('p','⏳ Hinihintay ang approval ng bayad mo.',d);
- if(!p.admin&&!p.pending&&!(p.until>Date.now()&&!p.approved)){
+ if(!p.admin&&!p.pending){
   el('h3','₱49 / 30 araw',d);el('p','✓ Practice wiring · ✓ Fault finding · ✓ Electrical',d);
   if(!uid()){el('p','Mag-login muna gamit ang Google.',d);el('button','Continue with Google',d).onclick=()=>window.FxNative?FxNative.signIn():alert('Sa app lang gumagana.')}
   else{el('p','1. Mag-GCash ng ₱49 sa:',d);el('h2',NUM,d);el('p',NAME,d);el('p','2. I-type ang reference number:',d);
@@ -1879,9 +1879,8 @@ async function submit(ref){
   try{await db('refs/'+ref,'PUT',u)}catch(e){}
   let email=a.email||'';try{email=JSON.parse(atob((await token()).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||email}catch(e){}
   await db('requests/'+u,'PUT',{ref,name:String(a.name||''),email,at:Date.now()});
-  let trial=false;try{await db('premium/'+u,'PUT',{until:Date.now()+DAY,ref});trial=true}catch(e){}
   await refresh();
-  page(trial?'✅ Bukas na nang 24 oras habang iche-check ang bayad mo.':'✅ Natanggap. Hintayin ang approval.')
+  page('✅ Natanggap. Magbubukas ang Premium kapag na-approve na ang bayad.')
  }catch(e){alert('Hindi naipadala. Baka nagamit na ang reference number, o walang internet.')}}
 async function panel(){
  show('👑 Admin');const box=el('div','Naglo-load…',d);closer();
