@@ -34,4 +34,4 @@ jobs:
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           cp "$APK" FixHimo.apk
-          gh release create "v$VER" "$APK" FixHimo.apk --title "v$VER" --notes "FIXHIMO $VER" --latest || gh release upload "v$VER" "$APK" FixHimo.apk --clobber
+          gh release create "v$VER" "$APK" FixHimo.apk --title "v$VER" --notes-file app/whatsnew.txt --latest || gh release upload "v$VER" "$APK" FixHimo.apk --clobber
