@@ -1903,12 +1903,13 @@ function guard(){
  const te=document.querySelector('.te'),t3=$('t3');
  if((te&&!te.hidden)||(t3&&t3.getAttribute('aria-selected')==='true')||(typeof blind!=='undefined'&&blind&&$('t2').getAttribute('aria-selected')==='true')){const h=document.querySelector('#fxBar button[data-i="-1"]');if(h){h.click();page()}}}
 const VER='__VER__',REPO='HeroXAnnie/fixhimo';
+window.FXVER=VER;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){const n=(x[i]||0)-(y[i]||0);if(n)return n>0}return false};
 async function update(){
  show('⬆️ Update');const box=el('p','Tinitingnan…',d);closer();
  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;
   const x=await r.json(),v=String(x.tag_name).replace(/^v/,''),date=new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
-  if(x.body){const w=el('p',String(x.body));w.style.whiteSpace='pre-line';box.after(w)}
+  if(x.body){const w=el('div');el('h3',"📋 What's new sa "+v,w);el('p',String(x.body),w).style.whiteSpace='pre-line';box.after(w)}
   if(!newer(v,VER)){box.textContent='✅ Nasa pinakabagong version ka na: '+VER+(v===VER?' ('+date+')':'');return}
   box.textContent='🆕 May bagong version: '+v+' ('+date+'). Ang version mo: '+VER;
   const apk=()=>{location.href='https://github.com/'+REPO+'/releases/latest/download/FixHimo.apk'};
@@ -2043,5 +2044,7 @@ b.onclick=()=>{if(guest()){document.getElementById('hm-d').close();openForm()}el
 new MutationObserver(label).observe(document.getElementById('hm-d'),{attributes:true,attributeFilter:['open']});label()})();
 </script>
 <script>if(window.FxNative&&FxNative.ready&&typeof openForm==='function'&&document.getElementById('hm-out'))FxNative.ready()</script>
+<style>#hm-d #hm-ver{margin-top:auto;margin-bottom:1cm;text-align:center;font-size:13px;opacity:.6}#hm-d #hm-ver+#hm-out{margin-top:0}</style>
+<script>(()=>{const o=document.getElementById('hm-out');if(!o)return;const v=document.createElement('div');v.id='hm-ver';v.textContent='Version '+window.FXVER;o.before(v)})();</script>
 </body>
 </html>
