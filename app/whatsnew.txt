@@ -1,2 +1,3 @@
-• May version number na sa menu, sa itaas ng Log out
-• May "What's new" na sa Update
+• Hilahin pababa sa home para mag-refresh
+• Kusang nag-a-update kapag nasa home ka
+• May abiso kapag may bagong update
