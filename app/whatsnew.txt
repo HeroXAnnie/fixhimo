@@ -1,1 +1,3 @@
-• Mas ligtas na ang class rooms sa Quiz
+• You can now see if your Premium payment was rejected
+• Previous updates are now listed in Update
+• Admin: payment history and update management
