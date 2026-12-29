@@ -1866,9 +1866,11 @@ async function token(){const a=j('fx-auth');if(!a)throw new Error('login');if(to
  const x=await r.json();if(!r.ok)throw new Error('token');tok={uid:a.uid,t:x.id_token,exp:Date.now()+3000000};return tok.t}
 async function db(path,method,body){const r=await fetch(DB+'/'+path+'.json?auth='+encodeURIComponent(await token()),{method:method||'GET',body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
 async function refresh(){const u=uid();if(!u){adm.hidden=true;return}
+ const was=prem().pending;
  try{const [a,p]=await Promise.all([db('admins/'+u),db('premium/'+u)]);if(uid()!==u)return;
   let q=null;try{q=await db('requests/'+u)}catch(e){}if(uid()!==u)return;
-  localStorage.setItem('fx-prem',JSON.stringify({uid:u,admin:a===true,pending:!!q,until:(p&&p.until)||0,approved:!!(p&&p.approved)}))}catch(e){}
+  localStorage.setItem('fx-prem',JSON.stringify({uid:u,admin:a===true,pending:!!q,until:(p&&p.until)||0,approved:!!(p&&p.approved),rejected:!!(p&&p.rejected)}));
+  if(was&&!q&&d.open&&d.querySelector('h2').textContent.includes('Premium'))page()}catch(e){}
  adm.hidden=prem().admin!==true}
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e}
 function show(title){d.textContent='';el('h2',title,d);if(!d.open)d.showModal()}
@@ -1877,7 +1879,8 @@ function page(msg){
  const p=prem();show('⭐ FIXHIMO Premium');
  if(msg)el('p',msg,d);
  if(open_())el('p',p.admin?'Admin: bukas lahat.':'✅ Premium Unlocked! Bukas hanggang '+new Date(p.until).toLocaleString(),d);
- if(p.pending&&!p.admin)el('p','⏳ Hinihintay ang approval ng bayad mo.',d);
+ if(p.pending&&!p.admin)el('p','⏳ Waiting for your payment to be approved.',d);
+ if(p.rejected&&!p.pending&&!p.admin)el('p','❌ Your payment was rejected. Check your reference number and submit again. If you already paid, contact the admin at '+NUM+'.',d);
  if(!p.admin&&!p.pending&&!open_()){
   el('h3','₱49 / 30 araw',d);el('p','✓ Practice wiring · ✓ Fault finding · ✓ Electrical',d);
   if(!uid()){el('p','Mag-login muna gamit ang Google.',d);el('button','Continue with Google',d).onclick=()=>window.FxNative?FxNative.signIn():alert('Sa app lang gumagana.')}
@@ -1893,20 +1896,44 @@ async function submit(ref){
   let email=a.email||'';try{email=JSON.parse(atob((await token()).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).email||email}catch(e){}
   await db('requests/'+u,'PUT',{ref,name:String(a.name||''),email,at:Date.now()});
   await refresh();
-  page('✅ Natanggap. Magbubukas ang Premium kapag na-approve na ang bayad.')
- }catch(e){alert('Hindi naipadala. Baka nagamit na ang reference number, o walang internet.')}}
+  page('✅ Received. Premium will unlock once your payment is approved.')
+ }catch(e){alert('Not sent. The reference number may already be used, or there is no internet.')}}
+const hkey=(id,ref)=>id+'_'+ref;
+async function decide(id,q,ok){
+ const c=await db('premium/'+id);
+ if(ok)await db('premium/'+id,'PUT',{until:(c&&c.approved&&c.until>Date.now()?c.until:Date.now())+30*DAY,ref:q.ref,approved:true});
+ else await db('premium/'+id,'PATCH',c&&c.approved?{rejected:Date.now()}:{rejected:Date.now(),until:0});
+ await db('history/'+hkey(id,q.ref),'PUT',{uid:id,name:String(q.name||''),email:String(q.email||''),ref:q.ref,at:q.at,status:ok?'approved':'rejected',decided:Date.now()})}
+function info(q,parent){const row=el('div',undefined,parent,'r');el('b',String(q.name),row);el('div',String(q.email),row);el('div','Ref: '+q.ref,row);el('div','Sent: '+new Date(q.at).toLocaleString(),row);return row}
+function btn(text,parent,fn,cls){const b=el('button',text,parent,cls);b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){alert('Error: '+e.message);b.disabled=false}};return b}
 async function panel(){
- show('👑 Admin');const box=el('div','Naglo-load…',d);closer();
+ show('👑 Admin');btn('📜 History',d,history_);btn('🗂 Manage updates',d,manage);const box=el('div','Loading…',d);closer();
  try{
   const all=await db('requests')||{};box.textContent='';
-  const ids=Object.keys(all);if(!ids.length)box.textContent='Walang naghihintay.';
-  for(const id of ids){const q=all[id],c=await db('premium/'+id),row=el('div',undefined,box,'r');
-   el('b',String(q.name),row);el('div',String(q.email),row);el('div','Ref: '+q.ref,row);el('div',new Date(q.at).toLocaleString(),row);
-   if(c&&c.approved&&c.ref===q.ref)el('div','⚠️ Na-approve na dati ang ref na ito!',row);
-   const act=fn=>async()=>{try{await fn();await db('requests/'+id,'DELETE')}catch(e){alert('Error: '+e.message)}panel()};
-   el('button','Approve (30 araw)',row).onclick=act(()=>db('premium/'+id,'PUT',{until:(c&&c.approved&&c.until>Date.now()?c.until:Date.now())+30*DAY,ref:q.ref,approved:true}));
-   el('button','Reject',row,'x').onclick=act(async()=>{if(c&&!c.approved)await db('premium/'+id,'PATCH',{until:0})})}
- }catch(e){box.textContent='Hindi ma-load. Check ang internet o database rules.'}}
+  const ids=Object.keys(all);if(!ids.length)box.textContent='No pending requests.';
+  for(const id of ids){const q=all[id],c=await db('premium/'+id),row=info(q,box);
+   if(c&&c.approved&&c.ref===q.ref)el('div','⚠️ This ref was already approved before!',row);
+   const act=ok=>async()=>{if(!ok&&!confirm('Reject this payment?'))return;await decide(id,q,ok);await db('requests/'+id,'DELETE');panel()};
+   btn('Approve (30 days)',row,act(true));btn('Reject',row,act(false),'x')}
+ }catch(e){box.textContent='Could not load. Check the internet or database rules.'}}
+async function history_(){
+ show('📜 History');btn('← Back',d,panel);const box=el('div','Loading…',d);closer();
+ try{
+  const list=Object.values(await db('history')||{}).sort((a,b)=>b.decided-a.decided);box.textContent=list.length?'':'No history yet.';
+  for(const h of list){const row=info(h,box);el('div',(h.status==='approved'?'✅ Approved ':'❌ Rejected ')+new Date(h.decided).toLocaleString(),row);
+   if(h.status==='rejected')btn('Approve instead',row,async()=>{if(!confirm('Approve this payment? Check GCash first.'))return;await decide(h.uid,h,true);history_()})}
+ }catch(e){box.textContent='Could not load. Check the database rules.'}}
+async function releases(){
+ const r=await fetch('https://api.github.com/repos/'+REPO+'/releases?per_page=50',{cache:'no-store'});if(!r.ok)throw 0;
+ let hidden={};try{const h=await fetch(DB+'/hiddenUpdates.json',{cache:'no-store'});if(h.ok)hidden=await h.json()||{}}catch(e){}
+ return (await r.json()).filter(x=>!x.draft&&!x.prerelease).map(x=>{const v=String(x.tag_name).replace(/^v/,'');return{v,body:String(x.body||''),date:new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'}),key:v.replace(/\./g,'_'),hidden:!!hidden[v.replace(/\./g,'_')]}})}
+function note(x,parent){const w=el('div',undefined,parent,'r');el('b','Version '+x.v+' · '+x.date,w);el('p',x.body,w).style.whiteSpace='pre-line';return w}
+async function manage(){
+ show('🗂 Manage updates');btn('← Back',d,panel);const box=el('div','Loading…',d);closer();
+ try{const list=await releases();box.textContent='';
+  list.slice(1).forEach(x=>{const w=note(x,box);btn(x.hidden?'Show again':'Hide from users',w,async()=>{await db('hiddenUpdates/'+x.key,'PUT',x.hidden?null:true);manage()},x.hidden?'':'x')})
+ }catch(e){box.textContent='Could not load. Try again later.'}}
+async function older(after){try{const list=(await releases()).slice(1).filter(x=>!x.hidden);if(!list.length||!after.isConnected)return;const w=el('div');el('h3','🕘 Previous updates',w);list.forEach(x=>note(x,w));after.before(w)}catch(e){}}
 adm.onclick=panel;
 const LOCK='#pwcard,#ecard,#t3,[data-i="pwcard"],[data-i="ecard"],[data-i="2"],[data-go="pwcard"],[data-go="ecard"],[data-go="2"]';
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(LOCK);if(b&&!open_()){e.stopImmediatePropagation();e.preventDefault();page()}},true);
@@ -1925,7 +1952,7 @@ const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);
 async function update(){
  show('⬆️ Update');const box=el('p','Tinitingnan…',d);closer();
  try{const r=await fetch('https://api.github.com/repos/'+REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)throw 0;
-  const x=await r.json(),v=String(x.tag_name).replace(/^v/,''),date=new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
+  const x=await r.json();older(d.lastElementChild);const v=String(x.tag_name).replace(/^v/,''),date=new Date(x.published_at).toLocaleDateString('en-PH',{year:'numeric',month:'long',day:'numeric'});
   if(x.body){const w=el('div');el('h3',"📋 What's new sa "+v,w);el('p',String(x.body),w).style.whiteSpace='pre-line';box.after(w)}
   if(!newer(v,VER)){box.textContent='✅ Nasa pinakabagong version ka na: '+VER+(v===VER?' ('+date+')':'');return}
   box.textContent='🆕 May bagong version: '+v+' ('+date+'). Ang version mo: '+VER;
@@ -2006,7 +2033,6 @@ Mag-login muna gamit ang Google.|Log in with Google first.
 1. Mag-GCash ng ₱49 sa:|1. Send ₱49 via GCash to:
 2. I-type ang reference number:|2. Type the reference number:
 Reference number|Reference number
-⏳ Hinihintay ang approval ng bayad mo.|⏳ Waiting for your payment to be approved.
 Admin: bukas lahat.|Admin: everything is unlocked.
 ✅ Natanggap. Magbubukas ang Premium kapag na-approve na ang bayad.|✅ Received. Premium opens once your payment is approved.
 I-check ang reference number.|Check the reference number.
