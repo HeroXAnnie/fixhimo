@@ -824,7 +824,19 @@ let cls=null; /* {code,teacher,data} */
 var exam=null; /* {task,end,shorts,solo} */
 let off=0,poll=0,saved=null;
 const serverNow=()=>Date.now()+off;
-async function api(method,path,body){const r=await fetch(DB_URL.replace(/\/$/,'')+'/rooms/'+path+'.json',{method,body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
+/* rooms identity: anonymous Firebase sign-in, so the database rules know who is writing */
+const ROOM_KEY='AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c';
+let roomTok=null,roomLogin=null;
+if(store.get('anon',null))me.id=store.get('anon').uid;
+function roomToken(){if(roomTok&&roomTok.exp>Date.now())return Promise.resolve(roomTok.t);
+ if(!roomLogin)roomLogin=(async()=>{const a=store.get('anon',null);let uid,t,refresh;
+  if(a){const r=await fetch('https://securetoken.googleapis.com/v1/token?key='+ROOM_KEY,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refresh)});
+   if(r.ok){const x=await r.json();uid=x.user_id;t=x.id_token;refresh=x.refresh_token}else if(r.status!=400)throw new Error(r.status)}
+  if(!t){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+ROOM_KEY,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'});
+   if(!r.ok)throw new Error(r.status);const x=await r.json();uid=x.localId;t=x.idToken;refresh=x.refreshToken}
+  store.set('anon',{uid,refresh});me.id=uid;store.set('id',uid);roomTok={t,exp:Date.now()+3000000};return t})().finally(()=>{roomLogin=null});
+ return roomLogin}
+async function api(method,path,body){const t=await roomToken();const r=await fetch(DB_URL.replace(/\/$/,'')+'/rooms/'+path+'.json?auth='+encodeURIComponent(t),{method,body:body&&JSON.stringify(body)});if(!r.ok)throw new Error(r.status);return r.json()}
 const say=t=>{$('zmsg').textContent=t};
 const view=v=>{for(const id of['zhome','zset','zlobby','zrun','zres'])$(id).hidden=id!='z'+v};
 function person(p){const d=document.createElement('div');d.className='who';
@@ -894,7 +906,7 @@ $('sback').onclick=()=>{say('');view(cls?'lobby':'home')};
 $('edit').onclick=()=>view('set');
 $('open').onclick=async()=>{store.set('set',[$('task').value,mins(),$('tlab').checked]);if(cls){summary();return view('lobby')}
  const code=Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
- $('open').disabled=true;try{const r=await api('PUT',code,{state:'lobby',made:{'.sv':'timestamp'}});off=r.made-Date.now();cls={code,teacher:true};store.set('room',code);enter()}catch(e){say('Could not reach the class server. Check the internet connection.')}$('open').disabled=false};
+ $('open').disabled=true;try{const r=await api('PUT',code,{state:'lobby',owner:(await roomToken(),me.id),made:{'.sv':'timestamp'}});off=r.made-Date.now();cls={code,teacher:true};store.set('room',code);enter()}catch(e){say('Could not reach the class server. Check the internet connection.')}$('open').disabled=false};
 $('join').onclick=async()=>{if(needDb())return;const code=$('code').value.trim().toUpperCase();
  if(!me.name)return say('Type your name first.');if(!/^[A-Z0-9]{6}$/.test(code))return say('The code has 6 letters or numbers.');
  try{const d=await api('GET',code);if(!d)return say('No room has that code.');const old=(d.players||{})[me.id];cls={code,teacher:false,done:!!old&&old.score>=0};if(!cls.done)await register();enter();if(cls.done)say('You already submitted in this room.')}catch(e){say('Could not reach the class server. Check the internet connection.')}};
@@ -911,8 +923,8 @@ async function tick(){if(!cls)return;let d;try{d=await api('GET',cls.code)}catch
 $('copy').onclick=async()=>{const link=cls.code;try{await navigator.clipboard.writeText(link);say('Class code copied. Send it to your students.')}catch(e){say(link)}};
 const mins=()=>Math.min(180,Math.max(1,Math.round(+$('min').value)||15));
 $('start').onclick=async()=>{try{await api('PATCH',cls.code,{state:'run',task:$('task').value,labels:$('tlab').checked,minutes:mins(),start:{'.sv':'timestamp'}});tick()}catch(e){say('Could not start. Try again.')}};
-$('tend').onclick=async()=>{await api('PATCH',cls.code,{state:'end'});say('Quiz ended. Scores will appear in a few seconds.')};
-$('quit').onclick=async()=>{if(!cls.teacher){await api('DELETE',`${cls.code}/players/${me.id}`);return leave()}closeRoom($('quit'))};
+$('tend').onclick=async()=>{try{await api('PATCH',cls.code,{state:'end'});say('Quiz ended. Scores will appear in a few seconds.')}catch(e){say('Could not end the quiz. Try again.')}};
+$('quit').onclick=async()=>{if(!cls.teacher){try{await api('DELETE',`${cls.code}/players/${me.id}`)}catch(e){}return leave()}closeRoom($('quit'))};
 $('solo').onclick=()=>{say('');const m=mins2();begin($('stask').value,serverNow()+m*60000,m,true,$('slab').checked)};
 const mins2=()=>Math.min(180,Math.max(1,Math.round(+$('smin').value)||15));
 /* the exam uses the real wiring bench with the terminal names hidden */
