@@ -1,1 +1,2 @@
-• Fixed hard-to-read text in Class Quiz
+• New Inbox: tap a classmate or your teacher in a Class Quiz room to send a message
+• Premium is now in the menu
