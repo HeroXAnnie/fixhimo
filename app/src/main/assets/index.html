@@ -1852,6 +1852,8 @@ shop();
 </script>
 <style>#pm{width:88%;max-width:360px;max-height:86vh;overflow:auto;border:0;border-radius:18px;padding:18px;background:#fff;color:#14213d;font:15px system-ui,sans-serif}#pm::backdrop{background:#000a}#pm *{color:#14213d}#pm button{width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#e84a98;color:#fff;font-weight:700}#pm button.x{background:#eef1f7;color:#14213d}#pm input{width:100%;box-sizing:border-box;padding:12px;border:2px solid #cfd8e6;border-radius:10px;background:#fff}#pm .r{border-top:1px solid #dde;padding:10px 0;overflow-wrap:anywhere}#pm-adm{position:fixed;top:16px;right:14px;z-index:50;border:0;border-radius:10px;padding:9px 13px;background:#fff;color:#14213d;font:700 13px system-ui}body:not(.onhome) #pm-adm{display:none}</style>
 <dialog id="pm"></dialog><button id="pm-adm" type="button" hidden>👑 Admin</button>
+<style>dialog button.fx-x.fx-x{position:sticky;top:0;z-index:5;float:right;display:flex;align-items:center;justify-content:center;width:44px!important;height:44px!important;min-height:44px!important;margin:0 0 8px 8px!important;padding:0!important;border:2px solid #14213d!important;border-radius:50%!important;background:#fff!important;color:#14213d!important;cursor:pointer}</style>
+<script>window.fxX=function(d){var b=document.createElement('button');b.type='button';b.className='fx-x';b.setAttribute('aria-label','Close');b.innerHTML='<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>';b.onclick=function(){d.close()};d.appendChild(b)};</script>
 <script>
 (function(){
 const KEY='AIzaSyC7chAfrHwcgy5Au9518jej1dxGAT3st0c',DB='https://ac-quiz-default-rtdb.asia-southeast1.firebasedatabase.app',NUM='09551138230',NAME='LORD HERO C. ALGOSO',DAY=86400000;
@@ -1873,7 +1875,7 @@ async function refresh(){const u=uid();if(!u){adm.hidden=true;return}
   if(was&&!q&&d.open&&d.querySelector('h2').textContent.includes('Premium'))page()}catch(e){}
  adm.hidden=prem().admin!==true}
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;if(parent)parent.appendChild(e);return e}
-function show(title){d.textContent='';el('h2',title,d);if(!d.open)d.showModal()}
+function show(title){d.textContent='';window.fxX(d);el('h2',title,d);if(!d.open)d.showModal()}
 const closer=()=>{el('button','Isara',d,'x').onclick=()=>d.close()};
 function page(msg){
  const p=prem();show('⭐ FIXHIMO Premium');
@@ -2126,7 +2128,7 @@ var menu=document.getElementById('hm-d'),out=document.getElementById('hm-out');i
 var d=document.createElement('dialog');d.id='ab-d';d.style.cssText='width:min(92vw,520px);max-height:88vh;box-sizing:border-box;border:0;border-radius:20px;padding:20px;background:#fff;color:#14213d';document.body.appendChild(d);
 function el(t,x,p){var e=document.createElement(t);if(x)e.textContent=x;(p||d).appendChild(e);return e}
 function sec(t,x){var s=el('details');s.style.cssText='border-bottom:1px solid #e3e8f2;padding:12px 0';el('summary',t,s).style.fontWeight='700';var p=el('p',x,s);p.style.whiteSpace='pre-line';return s}
-function open(){d.textContent='';el('h2','About us');
+function open(){d.textContent='';window.fxX(d);el('h2','About us');
  sec('About FIXHIMO','An aircon simulation and wiring practice app made by Lord Hero C. Algoso.').open=true;
  sec('Privacy notice','The app saves your name, email, photo, school, course, quiz scores, and GCash reference number (for Premium). Your teacher sees your name, photo, and score in a quiz room. We do not sell your data.');
  sec('Terms of use','Simulations are for practice only. Always follow electrical safety rules and your instructor on real units.\nPremium is ₱49 for 30 days and unlocks after the admin checks your GCash payment.');
