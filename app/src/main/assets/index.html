@@ -919,7 +919,7 @@ async function tick(){if(!cls)return;let d;try{d=await api('GET',cls.code)}catch
  const key=JSON.stringify([list.map(p=>[p.name,p.photo]),me.name]);if($('people').dataset.k!==key){$('people').dataset.k=key;$('people').replaceChildren(...lobbyList(d.players||{}))}$('count').textContent=list.length;$('board').replaceChildren(...sorted.map(person));
  if(!cls.teacher){if(d.state=='run'&&!cls.done&&!exam){const end=d.start+d.minutes*60000;if(serverNow()<end)begin(d.task,end,d.minutes,false,d.labels);else say('This quiz has already ended.')}
   else if(d.state=='end'&&exam)finish()}
- else if(d.state!='lobby'){view('res');$('mine').hidden=true;$('tend').hidden=false;if(!$('back').dataset.sure)$('back').textContent='Close room';$('scopy').hidden=false;$('rtitle').textContent=`Room ${cls.code}: live scores`}}
+ else if(d.state!='lobby'&&!window.fxWatching){view('res');$('mine').hidden=true;$('tend').hidden=false;if(!$('back').dataset.sure)$('back').textContent='Close room';$('scopy').hidden=false;$('rtitle').textContent=`Room ${cls.code}: live scores`}}
 $('copy').onclick=async()=>{const link=cls.code;try{await navigator.clipboard.writeText(link);say('Class code copied. Send it to your students.')}catch(e){say(link)}};
 const mins=()=>Math.min(180,Math.max(1,Math.round(+$('min').value)||15));
 $('start').onclick=async()=>{try{await api('PATCH',cls.code,{state:'run',task:$('task').value,labels:$('tlab').checked,minutes:mins(),start:{'.sv':'timestamp'}});tick()}catch(e){say('Could not start. Try again.')}};
@@ -1993,6 +1993,17 @@ Electrical Wiring|Kableng Elektrikal
 Fault Finding|Paghanap ng Sira
 Faults|Mga Sira
 Class Quiz|Pagsusulit ng Klase
+Class Quiz ongoing|May Class Quiz ngayon
+🔔 Class Quiz ongoing|🔔 May Class Quiz ngayon
+Return to quiz|Bumalik sa quiz
+Profile|Profile
+Could not check. Try again.|Hindi ma-check. Subukan ulit.
+Sign in with Google to send a message.|Mag-sign in sa Google para makapag-message.
+This is you.|Ikaw ito.
+Continue with Google|Magpatuloy gamit ang Google
+💬 Message|💬 I-message
+💬 Message teacher|💬 I-message ang guro
+Checking…|Tinitingnan…
 Quiz|Pagsusulit
 Cycle|Siklo
 Watch the refrigerant flow through the system|Panoorin ang daloy ng refrigerant sa sistema
@@ -2376,5 +2387,83 @@ bar.querySelector('button').onclick=()=>{showTab(3);bar.hidden=true};
 setInterval(()=>{const away=!!(exam&&!exam.solo&&tz.hidden);
  if(away&&bar.hidden){document.querySelectorAll('dialog[open]').forEach(x=>x.close());document.getElementById('acct').hidden=true;if(navigator.vibrate)navigator.vibrate(300)}
  bar.hidden=!away},500)})();</script>
+<style id="fx-focus">
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) :is(#fxBar,.zx-head,.qh-bar,#zmsg:empty,#pbtn){display:none!important}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) .tz{gap:6px;padding:0;height:calc(100dvh - env(safe-area-inset-top,0px));flex:none!important;box-sizing:border-box}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) .tz>.box{margin:0!important;padding:8px 10px 0!important;flex:none}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #zrun{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 10px}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #zrun>*{margin:0!important}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #time{font-size:26px!important}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #qtask{display:block;font-size:12px;line-height:1.3}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #warn{grid-column:1/-1;order:9}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #warn:empty{display:none}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #submit{padding:10px 14px!important;min-height:0;white-space:nowrap}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #qbench{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 4px calc(8px + env(safe-area-inset-bottom,0px))}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #wiring{flex:1;min-height:0;display:flex;flex-direction:column;margin:0!important;padding:4px!important}
+html body:has(.tz:not([hidden]) #zrun:not([hidden])):not(#x):not(#y) #wiring>.stage{flex:1;min-height:0;height:auto!important;aspect-ratio:auto!important;background:#fff}
+</style>
+<style>
+#fx-live{grid-column:1/-1;order:8;display:flex;gap:8px;justify-content:space-between}#fx-live[hidden],#fx-wbar[hidden],#fx-watch[hidden],#fx-say[hidden]{display:none}
+#fx-live button,#fx-wbar button{border:0;border-radius:18px;padding:8px 13px;background:#ffffff24!important;color:#fff!important;font-weight:700}
+#fx-say{position:fixed;left:14px;right:14px;top:calc(120px + env(safe-area-inset-top,0px));z-index:2400;background:#7a1450;color:#fff;padding:11px 14px;border-radius:16px;pointer-events:none;font:700 14px system-ui,sans-serif;word-break:break-word}
+.fx-pop{position:fixed;right:24px;bottom:130px;z-index:2400;font-size:46px;pointer-events:none;animation:fxpop 2.4s ease-out forwards}@keyframes fxpop{to{transform:translateY(-220px);opacity:0}}
+#fx-wbar{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2300;background:#12203a;border-radius:24px;padding:8px;display:flex;flex-wrap:wrap;justify-content:space-around;gap:6px;color:#fff}
+#fx-wbar input+button{order:3}#fx-wbar .e{font-size:22px;padding:6px 10px}#fx-wbar button:disabled{opacity:.35}#fx-wbar input{flex:1 1 70%;order:2;min-width:0;border-radius:16px;border:0;padding:8px 12px;background:#fff;color:#12203a}
+#fx-watch{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}#fx-watch div{display:flex;align-items:center;gap:10px;background:#ffffff14;border-radius:16px;padding:10px 12px}#fx-watch span{flex:1;font-weight:700}#fx-watch button{border:0;border-radius:18px;padding:9px 14px;background:#e0479c!important;color:#fff!important;font-weight:800}
+body.fx-watching #wiring{pointer-events:none}body.fx-watching #wiring>.bar{display:none!important}body.fx-watching #submit{font-size:0}body.fx-watching #submit::after{content:"←";font-size:22px}
+</style>
+<script>(()=>{
+const E=['👍','❤️','😮','👏','💪'];
+const L=(en,fil)=>{let l='en';try{l=localStorage.getItem('fx-lang')||'en'}catch(e){}return l=='fil'?fil:en};
+const mk=(t,p,text,id)=>{const e=document.createElement(t);if(text!=null)e.textContent=text;if(id)e.id=id;if(p)p.appendChild(e);return e};
+const live=mk('div',$('zrun'),null,'fx-live'),eye=mk('button',live),tog=mk('button',live);live.hidden=true;eye.type=tog.type='button';
+const list=mk('div',null,null,'fx-watch');list.hidden=true;$('zres').prepend(list);
+const sayBox=mk('div',document.body,null,'fx-say'),wbar=mk('div',document.body,null,'fx-wbar');sayBox.hidden=wbar.hidden=true;
+let watch=null,sent=null,off=false,seen=0,listKey='',shownW=null,code='',sayT=0,names=[];
+window.fxWatching=false;
+const put=(m,p,b)=>api(m,`${cls.code}/${p}`,b).catch(()=>{});
+const viewers=(d,uid)=>Object.entries((d.view||{})[uid]||{}).filter(([k,v])=>serverNow()-v.at<9000).map(([k])=>k);
+const nameOf=(d,k)=>k===d.owner?L('Teacher','Guro'):(((d.players||{})[k]||{}).name||'?');
+eye.onclick=()=>{if(window.fxPopList)return fxPopList();sayBox.textContent=names.length?'👁 '+names.join(', '):L('No viewers yet.','Wala pang nanonood.');sayBox.hidden=false;sayT=Date.now()+4000};
+tog.onclick=()=>{off=!off;put(off?'PUT':'DELETE',`off/${me.id}`,off?true:undefined);if(off)sayBox.hidden=true;paintTog()};
+const paintTog=()=>{tog.textContent=off?L('💬 Comments: OFF','💬 Komento: SARADO'):L('💬 Comments: ON','💬 Komento: BUKAS')};
+function pop(c){const e=mk('div',document.body,c);e.className='fx-pop';setTimeout(()=>e.remove(),2400)}
+function incoming(d){const got=Object.values((d.react||{})[me.id]||{}),s=(d.say||{})[me.id];if(s)got.push(s);
+ let top=seen;for(const x of got){if(!(x.at>seen))continue;top=Math.max(top,x.at);if(off)continue;
+  if(typeof x.t=='string'){sayBox.textContent='👩‍🏫 '+L('Teacher','Guro')+': '+x.t.slice(0,120);sayBox.hidden=false;sayT=Date.now()+6000}else if(E[x.e])pop(E[x.e])}seen=top}
+function board(task,labels){bench(true);if(task=='dual'){showPart('fcap',false);showPart('rcap',false)}else showPart('dcap',false);
+ if(task=='direct'||task=='fan')showPart('thermo',false);if(task=='fan')['comp','rcap','olp'].forEach(k=>showPart(k,false));
+ $('wiring').classList.toggle('dual',task=='dual');$('wiring').classList.toggle('labels',!!labels)}
+function send(x){if(!watch)return;put('PUT',x.t!=null?`say/${watch}`:`react/${watch}/${me.id}`,{...x,at:{'.sv':'timestamp'}})}
+function start(uid){const d=cls.data;watch=uid;code=cls.code;window.fxWatching=true;shownW=null;document.body.classList.add('fx-watching');
+ list.hidden=true;board(d.task,d.labels);view('run');$('warn').textContent='';wbar.textContent='';
+ E.forEach((c,i)=>{const b=mk('button',wbar,c);b.type='button';b.className='e';b.onclick=()=>{send({e:i});pop(c)}});
+ if(cls.teacher){const i=mk('input',wbar);i.maxLength=120;i.placeholder=L('Message this student','Mag-message sa estudyante');
+  const b=mk('button',wbar,L('Send','Ipadala'));b.type='button';b.onclick=()=>{const t=i.value.trim();if(t){send({t});i.value=''}}}
+ wbar.hidden=false;$('qbench').style.setProperty('padding-bottom',wbar.offsetHeight+18+'px','important');loop()}
+function stop(){if(!watch)return;const u=watch;watch=null;window.fxWatching=false;api('DELETE',`${code}/view/${u}/${me.id}`).catch(()=>{});
+ wbar.hidden=true;$('qbench').style.removeProperty('padding-bottom');document.body.classList.remove('fx-watching');wires.slice().forEach(rm);bench(false);if(cls)view('res')}
+/* habang nanonood, ang Submit ay nagiging pabalik */
+$('submit').addEventListener('click',e=>{if(watch){e.stopImmediatePropagation();e.preventDefault();stop()}},true);
+$('submit').parentNode.addEventListener('click',e=>{if(watch&&e.target.closest('#submit')){e.stopPropagation();stop()}},true);
+function watchList(d){const can=cls&&d&&d.state=='run'&&(cls.teacher||cls.done)&&!$('zres').hidden;list.hidden=!can;if(!can){listKey='';return}
+ const rows=Object.entries(d.players||{}).filter(([k])=>k!==me.id).map(([k,p])=>({k,n:p.name,s:p.score,on:!!(d.live||{})[k],v:viewers(d,k).length}));
+ const key=JSON.stringify(rows)+L('en','fil');if(key===listKey)return;listKey=key;list.textContent='';mk('b',list,L('Watch classmates','Panoorin ang mga kaklase'));
+ for(const r of rows){const row=mk('div',list),answering=!(r.s>=0);mk('span',row,r.n+' · '+(answering?L('Answering','Sumasagot')+' · 👁 '+r.v:L('Done','Tapos na')+' '+r.s+'%'));
+  if(answering&&r.on){const b=mk('button',row,L('👁 Watch','👁 Panoorin'));b.type='button';b.onclick=()=>start(r.k)}}}
+function loop(){if(!cls){if(watch)stop();list.hidden=live.hidden=true;sent=null;off=false;seen=0;sayBox.hidden=true;return}
+ const d=cls.data;if(sayT&&Date.now()>sayT){sayBox.hidden=true;sayT=0}
+ const playing=!!(exam&&!exam.solo&&!cls.teacher);live.hidden=!playing;
+ if(playing){const w=wires.map(x=>x.a+'-'+x.b).join(',');if(w!==sent){sent=w;put('PUT',`live/${me.id}`,{w})}
+  if(d){const v=viewers(d,me.id);names=v.map(k=>nameOf(d,k));eye.textContent='👁 '+v.length+' '+L(v.length==1?'view':'views','nanonood');paintTog();incoming(d)}return}
+ sent=null;if(!d)return;
+ if(watch){const p=(d.players||{})[watch];if(!p||p.score>=0||d.state!='run'||document.querySelector('.tz').hidden)return stop();
+  put('PUT',`view/${watch}/${me.id}`,{at:{'.sv':'timestamp'}});
+  const w=((d.live||{})[watch]||{}).w||'';if(w!==shownW){shownW=w;wires.slice().forEach(rm);w.split(',').forEach(s=>{const[a,b]=s.split('-');if(TS[a]&&TS[b])addWire(a,b)});gone.length=0}
+  const left=Math.max(0,Math.ceil((d.start+d.minutes*60000-serverNow())/1000));$('time').textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  $('qtask').textContent=L('Watching ','Nanonood kay ')+p.name+' · 👁 '+viewers(d,watch).length;
+  const closed=!!(d.off||{})[watch];wbar.querySelectorAll('button,input').forEach(x=>x.disabled=closed);return}
+ watchList(d)}
+setInterval(loop,1200)})();</script>
 </body>
 </html>
