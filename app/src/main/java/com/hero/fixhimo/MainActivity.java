@@ -220,7 +220,7 @@ public class MainActivity extends Activity {
     @Override public boolean onStartJob(JobParameters params) {
       new Thread(() -> {
         try {
-          HttpURLConnection c = (HttpURLConnection) new URL("https://api.github.com/repos/HeroXAnnie/fixhimo/releases/latest").openConnection();
+          HttpURLConnection c = (HttpURLConnection) new URL("https://raw.githubusercontent.com/HeroXAnnie/fixhimo/main/latest.json").openConnection();
           c.setConnectTimeout(15000);
           c.setReadTimeout(15000);
           ByteArrayOutputStream out = new ByteArrayOutputStream();
