@@ -2465,5 +2465,44 @@ function loop(){if(!cls){if(watch)stop();list.hidden=live.hidden=true;sent=null;
   const closed=!!(d.off||{})[watch];wbar.querySelectorAll('button,input').forEach(x=>x.disabled=closed);return}
  watchList(d)}
 setInterval(loop,1200)})();</script>
+<script>(()=>{
+/* naisara ang app habang may quiz: ibalik ang estudyante at ang wires niya */
+let had=false;
+const saved=()=>store.get('quiz',null),clear=()=>store.set('quiz',null);
+function save(){if(!cls){if(had){clear();had=false}return}
+ if(cls.teacher)return;had=true;
+ const d=cls.data,p=d&&(d.players||{})[me.id];if(p&&p.score>=0)return clear();if(cls.done)return;
+ let s=saved();if(!s||s.code!==cls.code)s={code:cls.code};
+ if(exam&&!exam.solo&&d){s.start=d.start;s.w=wires.map(w=>[w.a,w.b]);s.n=exam.shorts}
+ store.set('quiz',s)}
+const begin0=begin;
+begin=function(task,end,minutes,solo,labels){
+ const s=saved(),mine=!solo&&s&&cls&&s.code===cls.code&&cls.data&&s.start===cls.data.start&&s.w;
+ if(!mine)return begin0(task,end,minutes,solo,labels);
+ begin0(task,Math.max(end,serverNow()+1500),minutes,solo,labels);
+ s.w.forEach(([a,b])=>{if(TS[a]&&TS[b])addWire(a,b)});gone.length=0;exam.shorts=s.n||0;exam.end=end};
+const bar=document.createElement('div'),btn=document.createElement('button');let found=false;
+bar.id='fx-cont';bar.hidden=true;btn.type='button';bar.appendChild(btn);document.body.appendChild(bar);
+bar.style.cssText='position:fixed;left:14px;right:14px;bottom:calc(90px + env(safe-area-inset-bottom,0px));z-index:2350';
+btn.style.cssText='width:100%;border:0;border-radius:22px;padding:15px;background:#e0479c;color:#fff;font:800 17px system-ui,sans-serif;box-shadow:0 6px 20px #0007';
+function paint(){bar.hidden=!found||!!cls||!!exam||!saved();let l='en';try{l=localStorage.getItem('fx-lang')||'en'}catch(e){}
+ const t=l=='fil'?'▶ Ituloy ang quiz':'▶ Continue to quiz';if(btn.textContent!==t)btn.textContent=t}
+/* tinitingnan lang kung may naiwang quiz; papasok kapag pinindot */
+async function look(){const s=saved();if(!s)return;
+ try{const d=await api('GET',s.code),p=d&&(d.players||{})[me.id];
+  if(!p||p.score>=0){found=false;if(!cls)clear()}else found=true;paint()
+ }catch(e){setTimeout(look,4000)}}
+btn.onclick=async()=>{const s=saved();if(!s||cls)return;let own=null;btn.disabled=true;
+ try{const d=await api('GET',s.code),p=d&&(d.players||{})[me.id];
+  if(!cls){if(!p||p.score>=0){clear();say(d?'You already submitted in this room.':'The teacher closed the room.')}
+  else{cls=own={code:s.code,teacher:false,done:false};await register();cls.data=d;had=true;showTab(3);enter();
+   /* tapos na ang oras habang sarado: ipasa ang naiwang wiring */
+   const end=d.start+d.minutes*60000;
+   if(s.w&&s.start===d.start&&(d.state=='end'||(d.state=='run'&&serverNow()>=end)))begin(d.task,end,d.minutes,false,d.labels)}}
+ }catch(e){if(own&&cls===own){cls=null;had=false}btn.textContent='⚠ Check internet';await new Promise(r=>setTimeout(r,1500))}
+ btn.disabled=false;paint()};
+look();setInterval(()=>{save();paint()},500);addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',save)})();</script>
+
 </body>
 </html>
