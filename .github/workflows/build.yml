@@ -35,6 +35,24 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           cp "$APK" FixHimo.apk
           gh release create "v$VER" "$APK" FixHimo.apk app/src/main/assets/index.html --title "v$VER" --notes-file app/whatsnew.txt --latest || gh release upload "v$VER" "$APK" FixHimo.apk app/src/main/assets/index.html --clobber
+      - name: Publish latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64, datetime, json, os, subprocess
+          path = "repos/" + os.environ["GITHUB_REPOSITORY"] + "/contents/latest.json"
+          ver = os.environ["VER"]
+          info = {"tag_name": "v" + ver,
+                  "published_at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+                  "body": open("app/whatsnew.txt", encoding="utf-8").read()}
+          old = subprocess.run(["gh", "api", path + "?ref=main", "--jq", ".sha"], capture_output=True, text=True)
+          args = ["gh", "api", "-X", "PUT", path, "-f", "branch=main", "-f", "message=latest.json " + ver,
+                  "-f", "content=" + base64.b64encode(json.dumps(info, ensure_ascii=False).encode()).decode()]
+          if old.returncode == 0:
+              args += ["-f", "sha=" + old.stdout.strip()]
+          subprocess.run(args, check=True, stdout=subprocess.DEVNULL)
+          print("latest.json:", ver)
       - name: Notify phones
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
