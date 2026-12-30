@@ -1,2 +1,2 @@
-• Ayos na: makakabalik na sa Class Quiz kahit pumunta sa Home habang naghihintay
-• May abiso at button na "Return to quiz" kapag nagsimula na ang quiz
+• Ayos na ang "Hindi ma-check" kapag nag-u-Update
+• Makakabalik na sa Class Quiz mula sa Home
