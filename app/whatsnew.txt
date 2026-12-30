@@ -1,2 +1,3 @@
-• Ayos na ang "Hindi ma-check" kapag nag-u-Update
-• Makakabalik na sa Class Quiz mula sa Home
+• Mas malawak na screen habang may quiz
+• Panoorin nang live ang mga kaklase pagka-submit
+• Views, reactions, at message ng guro
