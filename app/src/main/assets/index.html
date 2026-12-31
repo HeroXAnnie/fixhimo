@@ -2316,29 +2316,43 @@ async function db(path,method,body,query){const r=await fetch(DB+'/'+path+'.json
 const d=document.createElement('dialog');d.id='ib-d';document.body.appendChild(d);
 d.addEventListener('close',()=>{clearInterval(timer);view++});
 const el=(tag,text,parent,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;(parent||d).appendChild(e);return e};
-function show(title){clearInterval(timer);view++;d.textContent='';window.fxX(d);el('h2',title);if(!d.open)d.showModal();return view}
+function paintBg(v){const ok=typeof v==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v);
+ d.style.setProperty('background',ok?'linear-gradient(#0004,#0004),url("'+v+'") center/cover no-repeat':getComputedStyle(document.body).background,'important')}
+function show(title){paintBg();clearInterval(timer);view++;d.textContent='';d.classList.remove('ib-chat');if(title!=='')window.fxX(d);el('h2',title);if(!d.open)d.showModal();return view}
 const fil=()=>{try{return localStorage.getItem('fx-lang')==='fil'}catch(e){return false}};
 const when=t=>{if(!t)return'';const a=new Date(t);return(a.getMonth()+1)+'/'+a.getDate()+' '+a.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 const tint=n=>['#4ecbe6','#ee675c','#fa903e','#5bb974','#af5cf7'][[...String(n||'?')].reduce((t,c)=>t+c.charCodeAt(0),0)%5];
-function ava(p,parent){const img=typeof p.photo==='string'&&p.photo.startsWith('data:image/');const a=el(img?'img':'span','',parent,'ib-ava');if(img){a.src=p.photo;a.alt=''}else a.style.background=tint(p.name),a.textContent=String(p.name||'?')[0].toUpperCase();return a}
+function ava(p,parent,u){if(u){const w=el('div','',parent,'ib-w'),a=ava(p,w);el('i','',w,'ib-dot').dataset.u=u;dots();return a}const img=typeof p.photo==='string'&&p.photo.startsWith('data:image/');const a=el(img?'img':'span','',parent,'ib-ava');if(img){a.src=p.photo;a.alt=''}else a.style.background=tint(p.name),a.textContent=String(p.name||'?')[0].toUpperCase();return a}
+/* online status */
+let skew=0,dotT=0;const seen=new Map();
+const actOn=()=>{try{return localStorage.getItem('fx-active')!=='0'}catch(e){return true}};
+async function beat(){if(!myId()||!actOn()||document.hidden)return;try{const x=await db('presence/'+myId(),'PUT',{at:{'.sv':'timestamp'}});if(x&&x.at)skew=x.at-Date.now()}catch(e){}}
+const gone=()=>{if(myId())db('presence/'+myId(),'DELETE').catch(()=>{})};
+function dots(){clearTimeout(dotT);dotT=setTimeout(async()=>{const all=[...d.querySelectorAll('.ib-dot')];
+ await Promise.all([...new Set(all.map(i=>i.dataset.u))].map(async u=>{try{const x=await db('presence/'+u);seen.set(u,!!(x&&Date.now()+skew-x.at<75000))}catch(e){seen.set(u,false)}}));
+ all.forEach(i=>i.classList.toggle('on',!!seen.get(i.dataset.u)))},60)}
+beat();setTimeout(beat,5000);setInterval(beat,30000);setInterval(()=>{if(d.open)dots()},30000);
+document.addEventListener('visibilitychange',()=>document.hidden?gone():beat());
+const nicks=async()=>{try{return await db('nicks/'+myId())||{}}catch(e){return{}}};
 function needLogin(){show('💬 Inbox');el('p','Sign in with Google to send and read messages.');el('button','Continue with Google',d,'ib').onclick=()=>window.FxNative?FxNative.signIn():alert('Please use the FIXHIMO app.')}
 const mine=()=>({name:String((me&&me.name)||'User').slice(0,100),photo:(me&&me.photo&&me.photo.length<=30000)?me.photo:''});
 async function inbox(tab){
  if(!myId())return needLogin();tab=tab==='friends'?'friends':'chats';
- const me_=myId(),v=show(fil()?'Mga usapan':'Chats'),find=el('input','',d),box=el('div','Loading…'),nav=el('div','',d);
+ const me_=myId(),v=show(''),title=el('h2',fil()?'Mga usapan':'Chats'),act_=el('button','',d,'ib-act'),find=el('input','',d),box=el('div','Loading…'),nav=el('div','',d);
  find.type='search';find.id='ib-find';find.placeholder=fil()?'Maghanap':'Search';box.id='ib-list';nav.id='ib-tabs';
  let list,fr={},frErr=false;
  try{list=await db('inbox/'+me_)}catch(e){if(v===view)box.textContent='Could not load messages. Check the internet and try again.';return}
  try{fr=await db('friends/'+me_)||{}}catch(e){frErr=true}
+ const nk=await nicks();[list||{},fr].forEach(o=>Object.entries(o).forEach(([k,x])=>{if(nk[k])x.name=nk[k]}));
  if(v!==view)return;
  const all=Object.entries(fr),by=s=>all.filter(([,x])=>x.state===s);
- [['chats',fil()?'Usapan':'Chats'],['friends',fil()?'Kaibigan':'Friends']].forEach(([k,n])=>{const b=el('button',(k==='chats'?'💬 ':'👥 ')+n,nav,k===tab?'on':'');b.type='button';b.onclick=()=>inbox(k);if(k==='friends'&&by('in').length)el('i',String(by('in').length),b)});
- const row=(id,x,sub,open)=>{const b=el('div','',box,'ib-row');b.tabIndex=0;ava(x,b);const s=el('span','',b);el('b',x.name,s);el('small',sub,s);b.onclick=open;return b};
+ [['chats',fil()?'Usapan':'Chats'],['home','Home'],['friends',fil()?'Kaibigan':'Friends']].forEach(([k,n])=>{const b=el('button',({chats:'💬 ',home:'🏠 ',friends:'👥 '})[k]+n,nav,k===tab?'on':'');b.type='button';b.onclick=()=>k==='home'?d.close():inbox(k);if(k==='friends'&&by('in').length)el('i',String(by('in').length),b)});
+ const row=(id,x,sub,open)=>{const b=el('div','',box,'ib-row');b.tabIndex=0;ava(x,b,id);const s=el('span','',b);el('b',x.name,s);el('small',sub,s);b.onclick=open;return b};
  const act=(parent,label,fn,cls)=>{const b=el('button',label,parent,'ib '+(cls||''));b.type='button';b.onclick=async e=>{e.stopPropagation();b.disabled=true;try{await fn();inbox('friends')}catch(x){b.disabled=false;b.textContent='Try again'}};return b};
  function draw(){box.textContent='';const q=find.value.trim().toLowerCase(),hit=x=>String(x.name||'').toLowerCase().includes(q);
   if(tab==='chats'){
    const pals=by('friend').filter(([,x])=>hit(x));
-   if(pals.length){const s=el('div','',box,'ib-strip');pals.forEach(([id,x])=>{const b=el('button','',s);b.type='button';ava(x,b);el('small',String(x.name).split(' ')[0],b);b.onclick=()=>thread(id,x)})}
+   if(pals.length){const s=el('div','',box,'ib-strip');pals.forEach(([id,x])=>{const b=el('button','',s);b.type='button';ava(x,b,id);el('small',String(x.name).split(' ')[0],b);b.onclick=()=>thread(id,x)})}
    const rows=Object.entries(list||{}).filter(([,x])=>hit(x)).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
    if(!rows.length)el('p',q?'No results.':'No messages yet. In a Class Quiz room, tap a classmate to send one.',box);
    rows.forEach(([id,x])=>{const b=row(id,x,x.last,()=>thread(id,x)),m=el('em','',b);el('time',when(x.at),m);if(x.unread){el('i','',m,'ib-new');b.classList.add('unread')}});
@@ -2349,6 +2363,8 @@ async function inbox(tab){
    part('friend','Friends',([id,x])=>{const b=row(id,x,'Tap to chat',()=>thread(id,x));const r=act(b,'Remove',()=>unfriend(id),'alt'),go=r.onclick;r.onclick=e=>{e.stopPropagation();if(r.textContent==='Remove'){r.textContent='Sure?';return}go(e)}});
    part('sent','Sent requests',([id,x])=>{const b=row(id,x,'Waiting');act(b,'Cancel',()=>unfriend(id),'alt')});
    if(!all.length)el('p','No friends yet. In a Class Quiz room, tap a classmate, then Add friend.',box)}}
+ const paintAct=()=>{act_.textContent=(actOn()?'🟢 ':'⚪ ')+(fil()?'Active status: ':'Active status: ')+(actOn()?'ON':'OFF')};act_.type='button';paintAct();
+ act_.onclick=()=>{try{localStorage.setItem('fx-active',actOn()?'0':'1')}catch(e){}actOn()?beat():gone();paintAct()};
  find.oninput=draw;draw();
 }
 const person_=p=>({name:String(p.name||'User').slice(0,100),photo:p.photo&&p.photo.length<=30000?p.photo:''});
@@ -2363,27 +2379,56 @@ async function thread(peer,info){
  const me_=myId();if(!me_)return needLogin();
  /* huwag burahin ang dati nang pangalan at picture */
  try{const x=await db('inbox/'+me_+'/'+peer);if(x)info={name:info.name&&info.name!=='Teacher'?info.name:x.name,photo:info.photo||x.photo||''}}catch(e){}
- const v=show(info.name||'Message');ava(info,d).classList.add('ib-top');
- const block=el('button','Block',d,'ib alt'),log=el('div','',d);log.id='ib-log';
+ const real=info.name||'Message';let nick=(await nicks())[peer]||'';
+ const v=show('');d.classList.add('ib-chat');
+ const head=el('div','',d,'ib-head'),back=el('button','‹',head,'ib-back');back.type='button';back.setAttribute('aria-label','All messages');back.onclick=()=>inbox();
+ ava(info,head,peer);const title=el('b',nick||real,head);
+ const more=el('button','⋮',head,'ib-more'),menu=el('div','',d,'ib-info'),find=el('input','',d,'ib-q'),log=el('div','',d);
+ const back2=el('button','←',menu,'ib-back');ava(info,menu,peer);const big=el('b',nick||real,menu,'ib-name'),st=el('button','',menu,'ib-act'),row=el('div','',menu,'ib-round');
+ const round=(ic,t)=>{const x=el('button','',row);el('i',ic,x);el('small',t,x);x.type='button';return x};
+ const nb=round('Aa','Nickname'),sb=round('🔍',fil()?'Hanapin':'Search'),tb=round('🎨',fil()?'Tema':'Theme');
+ const form=el('div','',menu,'ib-form'),ni=el('input','',form),ok=el('button',fil()?'I-save':'Save',form),themes=el('div','',menu,'ib-form');
+ el('small','Privacy',menu,'ib-sec');const block=el('button','',menu,'ib-item');
+ const bgKey='chatbg/'+[me_,peer].sort().join('/');let bgAt=0;
+ async function bgSync(){try{const at=await db(bgKey+'/at')||0;if(at===bgAt)return;const img=at?await db(bgKey+'/img'):null;if(v!==view)return;bgAt=at;paintBg(img)}catch(e){}}
+ const up=el('button',fil()?'🖼️ Mag-upload ng litrato':'🖼️ Upload photo',themes),rm=el('button',fil()?'Alisin ang litrato':'Remove photo',themes),file=el('input','',themes);up.type=rm.type='button';file.type='file';file.accept='image/*';file.hidden=true;up.onclick=()=>file.click();
+ const fail=()=>{up.disabled=false;note.textContent='Could not save the photo. Try again.';menu.hidden=true};
+ rm.onclick=async()=>{try{await db(bgKey,'DELETE');await bgSync()}catch(e){fail()}};
+ file.onchange=()=>{const pic=file.files[0];if(!pic)return;const img=new Image(),u=URL.createObjectURL(pic);up.disabled=true;
+  img.onload=async()=>{const c=document.createElement('canvas');let side=1280,data;
+   do{const k=Math.min(1,side/Math.max(img.width,img.height));c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);data=c.toDataURL('image/jpeg',.7);side=Math.round(side*.8)}while(data.length>200000&&side>200);
+   URL.revokeObjectURL(u);file.value='';try{await db(bgKey,'PUT',{img:data,at:{'.sv':'timestamp'}});await bgSync();up.disabled=false}catch(e){fail()}};
+  img.onerror=()=>{URL.revokeObjectURL(u);fail()};img.src=u};
+ themes.classList.add('ib-themes');
+ more.type=back2.type=st.type=block.type=ok.type='button';more.setAttribute('aria-label','Chat settings');back2.setAttribute('aria-label','Back');
+ menu.hidden=find.hidden=true;ni.maxLength=40;ni.placeholder='Nickname';find.type='search';find.placeholder=fil()?'Maghanap sa usapan':'Search in chat';
+ const paintSt=()=>{st.textContent=(actOn()?'🟢 ':'⚪ ')+'Active status: '+(actOn()?'ON':'OFF')};
+ st.onclick=()=>{try{localStorage.setItem('fx-active',actOn()?'0':'1')}catch(e){}actOn()?beat():gone();paintSt()};
+ more.onclick=()=>{menu.hidden=false;form.hidden=themes.hidden=true;paintSt()};back2.onclick=()=>menu.hidden=true;
+ nb.onclick=()=>{themes.hidden=true;form.hidden=!form.hidden;ni.value=nick};tb.onclick=()=>{form.hidden=true;themes.hidden=!themes.hidden};
+ const filter=()=>{const q=find.hidden?'':find.value.trim().toLowerCase();[...log.children].forEach(x=>x.hidden=!x.textContent.toLowerCase().includes(q))};
+ sb.onclick=()=>{menu.hidden=true;find.hidden=false;find.focus()};find.oninput=filter;find.onsearch=()=>{if(!find.value)find.hidden=true;filter()};new MutationObserver(filter).observe(log,{childList:true});
+ ok.onclick=async()=>{const n=ni.value.trim().slice(0,40);try{await db('nicks/'+me_+'/'+peer,n?'PUT':'DELETE',n||undefined);nick=n;title.textContent=big.textContent=n||real;form.hidden=true;paintBlock()}catch(e){note.textContent='Could not save the nickname. Try again.';menu.hidden=true}};
+ if(/^data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+$/.test(info.photo||''))log.style.setProperty('--peer','url("'+info.photo+'")');log.id='ib-log';
  const bar=el('div','',d,'ib-send'),input=el('input','',bar),send=el('button','Send',bar,'ib');input.maxLength=500;input.placeholder='Type a message';
+ const face=()=>{send.textContent=input.value.trim()?'➤':'👍'};input.oninput=face;face();send.setAttribute('aria-label','Send');
  const note=el('p','');
- const back=el('button','← All messages',d,'ib alt');back.onclick=()=>inbox();
  const path='msgs/'+(me_<peer?me_+'/'+peer:peer+'/'+me_);
  let blocked=false,last='';
- const paintBlock=()=>{block.textContent=blocked?'Unblock':'Block';input.disabled=send.disabled=blocked;input.placeholder=blocked?'You blocked this person':'Type a message'};
- block.onclick=async()=>{try{await db('blocks/'+me_+'/'+peer,blocked?'DELETE':'PUT',blocked?undefined:true);blocked=!blocked;paintBlock()}catch(e){note.textContent='Could not change the block. Try again.'}};
- async function load(){let m;try{m=await db(path,'GET',undefined,'&orderBy=%22%24key%22&limitToLast=100')}catch(e){if(v===view)note.textContent='Could not load messages.';return}
+ const paintBlock=()=>{block.textContent='🚫 '+(blocked?'Unblock ':'Block ')+(nick||real);input.disabled=send.disabled=blocked;input.placeholder=blocked?'You blocked this person':'Type a message'};
+ block.onclick=async()=>{try{await db('blocks/'+me_+'/'+peer,blocked?'DELETE':'PUT',blocked?undefined:true);blocked=!blocked;menu.hidden=true;paintBlock()}catch(e){note.textContent='Could not change the block. Try again.'}};
+ async function load(){bgSync();let m;try{m=await db(path,'GET',undefined,'&orderBy=%22%24key%22&limitToLast=100')}catch(e){if(v===view)note.textContent='Could not load messages.';return}
   if(v!==view)return;const keys=Object.keys(m||{}).sort(),sig=keys.join();if(sig===last)return;last=sig;log.textContent='';
   keys.forEach(k=>el('div',m[k].text,log,m[k].from===me_?'me':''));log.scrollTop=log.scrollHeight;
   db('inbox/'+me_+'/'+peer).then(x=>{if(x&&x.unread)return db('inbox/'+me_+'/'+peer,'PATCH',{unread:false})}).then(check).catch(()=>{})}
- async function post(){const text=input.value.trim().slice(0,500);if(!text||send.disabled)return;send.disabled=true;note.textContent='';
-  try{await db(path,'POST',{from:me_,text,at:{'.sv':'timestamp'}});input.value='';
+ async function post(){const text=input.value.trim().slice(0,500)||'👍';if(send.disabled)return;send.disabled=true;note.textContent='';
+  try{await db(path,'POST',{from:me_,text,at:{'.sv':'timestamp'}});input.value='';face();
    const meta={last:text.slice(0,100),at:{'.sv':'timestamp'}};
    await db('inbox/'+me_+'/'+peer,'PUT',Object.assign({name:String(info.name||'User').slice(0,100),photo:info.photo||'',unread:false},meta));
    await db('inbox/'+peer+'/'+me_,'PUT',Object.assign(mine(),{photo:await fxThumb(me.photo)},{unread:true},meta));
    await load()}catch(e){note.textContent='Message not sent. You may be offline or blocked.'}
   send.disabled=blocked}
- send.onclick=post;input.onkeydown=e=>{if(e.key==='Enter')post()};
+ send.onclick=post;input.onkeydown=e=>{if(e.key==='Enter'&&input.value.trim())post()};
  try{blocked=await db('blocks/'+me_+'/'+peer)===true}catch(e){}
  if(v!==view)return;paintBlock();await load();if(v===view)timer=setInterval(load,4000);
 }
@@ -2636,6 +2681,52 @@ html body #ib-d h3{margin:12px 0 4px;font-size:15px;color:#a9a9ad}
 html body #ib-d #ib-tabs button{flex:1;min-height:48px;border:0!important;border-radius:999px;background:transparent!important;color:#aaa!important;font-weight:700}
 html body #ib-d #ib-tabs button.on{background:#2a1c55!important;color:#ff8fc4!important}
 #ib-tabs i{font-style:normal;margin-left:6px;background:#e5383b;color:#fff;border-radius:99px;padding:1px 7px;font-size:12px}
+</style>
+<style>
+html body #ib-d:not(.ib-chat){box-shadow:inset 0 0 0 100vmax #0007}
+html body #ib-d:not(.ib-chat)>h2{margin-right:0}
+html body #ib-d .ib-act{align-self:flex-start;flex:none;margin:-6px 0 10px;border:0;border-radius:999px;background:#ffffff1f;color:#fff;padding:7px 14px;font:700 13px system-ui,sans-serif}
+html body #ib-d .ib-w{position:relative;display:block;flex:0 0 auto!important;line-height:0}
+html body #ib-d .ib-w .ib-ava{line-height:normal}
+html body #ib-d .ib-dot{position:absolute;right:0;bottom:1px;width:15px;height:15px;box-sizing:border-box;border:3px solid #111;border-radius:50%;background:#8e8e93}
+html body #ib-d .ib-dot.on{background:#31d158}
+html body #ib-d .ib-head{padding-right:0!important}
+html body #ib-d .ib-head .ib-w{margin:0}
+html body #ib-d .ib-more{border:0;background:none;color:#fff;font-size:28px;font-weight:800;width:44px;height:44px;flex:none}
+html body #ib-d .ib-info{position:fixed;inset:0;z-index:5;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) 18px 30px;background:inherit;box-shadow:inset 0 0 0 100vmax #000a}
+html body #ib-d [hidden]{display:none!important}
+html body #ib-d .ib-info>*{flex:none}
+html body #ib-d .ib-info .ib-back{align-self:flex-start}
+html body #ib-d .ib-info .ib-w .ib-ava{width:140px!important;height:140px!important;min-height:140px;flex-basis:140px!important;font-size:54px}
+html body #ib-d .ib-info .ib-dot{width:26px;height:26px;right:8px;bottom:8px}
+html body #ib-d .ib-name{font-size:28px;color:#fff;text-align:center;overflow-wrap:anywhere}
+html body #ib-d .ib-info .ib-act{align-self:center;margin:0}
+html body #ib-d .ib-round{display:flex;gap:28px;margin:8px 0}
+html body #ib-d .ib-round button{display:flex;flex-direction:column;align-items:center;gap:8px;border:0;background:none;color:#fff;padding:0}
+html body #ib-d .ib-round i{font-style:normal;font-weight:700;font-size:22px;width:58px;height:58px;border-radius:50%;background:#ffffff24;display:flex;align-items:center;justify-content:center}
+html body #ib-d .ib-round small{font-size:13px}
+html body #ib-d .ib-form{display:flex;gap:8px;width:100%;justify-content:center}
+html body #ib-d .ib-form input{flex:1;min-width:0;border:0;border-radius:12px;padding:12px;background:#fff;color:#111}
+html body #ib-d .ib-form button{border:0;border-radius:12px;padding:12px 18px;background:#c93f86;color:#fff;font-weight:700}
+html body #ib-d .ib-themes{flex-wrap:wrap}
+html body #ib-d .ib-sec{align-self:flex-start;color:#bbb;font-size:15px;margin-top:10px}
+html body #ib-d .ib-item{width:100%;text-align:left;border:0;background:none;color:#fff;font:600 17px system-ui,sans-serif;padding:12px 0}
+html body #ib-d .ib-q{flex:none;border:0;border-radius:999px;padding:12px 18px;background:#000c;color:#fff;margin-bottom:6px}
+html body #ib-d .ib-head{display:flex;align-items:center;gap:10px;padding-right:48px;margin-bottom:10px;min-height:48px}
+html body #ib-d .ib-head .ib-ava{width:44px!important;height:44px!important;min-height:44px;flex:0 0 44px!important;font-size:18px}
+html body #ib-d .ib-head b{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:19px;color:#fff}
+html body #ib-d .ib-head button.ib.alt{background:#ffffff24!important;color:#fff!important;border-radius:999px;min-height:36px;padding:6px 12px;font-size:13px}
+html body #ib-d .ib-back{border:0;background:none;color:#fff;font-size:34px;line-height:1;padding:0 4px}
+html body #ib-d.ib-chat #ib-log{display:flex;flex-direction:column;gap:4px;padding:8px 0}
+html body #ib-d.ib-chat #ib-log>div{position:relative;align-self:flex-start;max-width:74%;margin:0 0 0 38px;padding:11px 16px;border-radius:22px;background:#2b2440f2;color:#fff;font-size:16px;overflow-wrap:anywhere;white-space:pre-wrap}
+html body #ib-d.ib-chat #ib-log>div:first-child{margin-top:auto}
+html body #ib-d.ib-chat #ib-log>div.me{align-self:flex-end;margin-left:0;background:#c93f86;color:#fff}
+html body #ib-d.ib-chat #ib-log>div:not(.me)::before{content:"";position:absolute;left:-36px;bottom:0;width:28px;height:28px;border-radius:50%;background:#8a7bb5 var(--peer,none) center/cover}
+html body #ib-d.ib-chat #ib-log>div:not(.me):has(+div:not(.me))::before{display:none}
+html body #ib-d.ib-chat .ib-send{align-items:center;margin-top:8px}
+html body #ib-d.ib-chat .ib-send input{min-height:52px;border:0;border-radius:999px;background:#000c;color:#fff;padding:0 20px}
+html body #ib-d.ib-chat .ib-send button.ib{width:52px;height:52px;flex:none;padding:0;border-radius:50%;background:#000c;color:#ff8fc4;font-size:22px}
+html body #ib-d.ib-chat p:empty{display:none}
 </style>
 </body>
 </html>
