@@ -1,3 +1,6 @@
-• Bagong itsura ng Chats, may search at profile picture
-• Add friend sa mga kaklase
-• Mas malinaw na profile picture (mag-upload ulit)
+• Bagong itsura ng chat, kapareho ng tema ng Home
+• Online status (puwedeng i-off)
+• Nickname at Block sa ⋮ menu
+• Home button sa Chats
+• Bagong chat info page sa ⋮ (nickname, search, tema, block)
+• Sariling litrato ninyo bilang tema ng chat
